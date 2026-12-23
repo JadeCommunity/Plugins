@@ -20,7 +20,7 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 
 ## Tests
 
-- Tests live in `test/`, and `devenv tasks run plugins:test` runs them with `bun test`. They check every theme that a `plugin.toml` lists against the contract, and that its text keeps a contrast of 4.5 to 1 on every surface (D-0092).
+- Tests live in `test/`, and `devenv tasks run plugins:test` runs them with `bun test`. They check every theme that a `plugin.toml` lists against the contract, that its text keeps a contrast of 4.5 to 1 on every surface (D-0092), and that `attention`, which is a mark and never text, keeps 3 to 1.
 
 ## TypeScript
 
