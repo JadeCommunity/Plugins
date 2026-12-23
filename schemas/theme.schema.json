@@ -52,7 +52,7 @@
 					"$ref": "#/$defs/color"
 				},
 				"card": {
-					"description": "Raised surfaces, such as the composer.",
+					"description": "Raised surfaces: the composer, blocks of code and tooltips.",
 					"$ref": "#/$defs/color"
 				},
 				"card-foreground": {
@@ -60,19 +60,19 @@
 					"$ref": "#/$defs/color"
 				},
 				"muted": {
-					"description": "Hovered and selected rows, the search field, and a primary button that is off.",
+					"description": "Hovered and selected rows, the search field, the messages of the person, the headers of tables, code inside a sentence, and a primary button that is off.",
 					"$ref": "#/$defs/color"
 				},
 				"muted-foreground": {
-					"description": "The second level of text and the icons: the names of projects.",
+					"description": "The second level of text and the icons: the names of projects, and the edge of a field that has the focus.",
 					"$ref": "#/$defs/color"
 				},
 				"tertiary": {
-					"description": "The third level of text: ages, hosts and placeholders.",
+					"description": "The third level of text: ages, hosts, placeholders and the comments in code.",
 					"$ref": "#/$defs/color"
 				},
 				"primary": {
-					"description": "The accent, on what is alive and on what is selected: a running turn, the selection and the primary action.",
+					"description": "The accent, on what is alive and on what is selected: a running turn, the selection, the primary action, links, the tasks that are done, and the ring of the control that the keyboard reached.",
 					"$ref": "#/$defs/color"
 				},
 				"primary-foreground": {
@@ -88,7 +88,7 @@
 					"$ref": "#/$defs/color"
 				},
 				"negative": {
-					"description": "Failure, such as the lines a session removed.",
+					"description": "Failure and danger: the lines a session removed, and an alert that calls for caution.",
 					"$ref": "#/$defs/color"
 				},
 				"attention": {
