@@ -9,7 +9,10 @@ type Manifest = { identifier: string; themes?: string[] };
 type Theme = { name: string; kind: "dark" | "light"; colors: Record<string, string> };
 
 /** The smallest contrast of text on its surface, from D-0092. */
-const MINIMUM_CONTRAST = 4.5;
+const MINIMUM_TEXT_CONTRAST = 4.5;
+
+/** The smallest contrast of a mark that is not text, such as a dot, on its surface (WCAG 1.4.11). */
+const MINIMUM_MARK_CONTRAST = 3;
 
 const SURFACES = ["sidebar", "background", "card", "muted"];
 const TEXTS = [
@@ -20,8 +23,10 @@ const TEXTS = [
 	"primary",
 	"positive",
 	"negative",
-	"attention",
 ];
+
+// The views draw attention only as the dot of a session that waits, and never as text.
+const MARKS = ["attention"];
 
 const root = new URL("../", import.meta.url);
 const validate = new Ajv({ allErrors: true }).compile(schema);
@@ -81,20 +86,21 @@ test("the hairlines of every theme are apart from every surface", async () => {
 	}
 });
 
-test(`text on every surface of every theme reaches ${MINIMUM_CONTRAST} to 1`, async () => {
+test(`text reaches ${MINIMUM_TEXT_CONTRAST} to 1 and marks ${MINIMUM_MARK_CONTRAST} to 1 on every surface of every theme`, async () => {
 	const failures: string[] = [];
 
 	for (const file of await themeFiles()) {
 		const { name, colors } = (await Bun.file(new URL(file, root)).json()) as Theme;
 		const pairs = [
-			...TEXTS.flatMap((text) => SURFACES.map((surface) => [text, surface])),
-			["primary-foreground", "primary"],
+			...TEXTS.flatMap((text) => SURFACES.map((surface) => ({ color: text, surface, minimum: MINIMUM_TEXT_CONTRAST }))),
+			...MARKS.flatMap((mark) => SURFACES.map((surface) => ({ color: mark, surface, minimum: MINIMUM_MARK_CONTRAST }))),
+			{ color: "primary-foreground", surface: "primary", minimum: MINIMUM_TEXT_CONTRAST },
 		];
 
-		for (const [text, surface] of pairs) {
-			const ratio = contrast(colors[text], colors[surface]);
+		for (const { color, surface, minimum } of pairs) {
+			const ratio = contrast(colors[color], colors[surface]);
 
-			if (ratio < MINIMUM_CONTRAST) failures.push(`${name}: ${text} on ${surface} is ${ratio.toFixed(2)} to 1`);
+			if (ratio < minimum) failures.push(`${name}: ${color} on ${surface} is ${ratio.toFixed(2)} to 1`);
 		}
 	}
 

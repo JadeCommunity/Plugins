@@ -92,7 +92,7 @@
 					"$ref": "#/$defs/color"
 				},
 				"attention": {
-					"description": "What waits for the person, such as a session that asks something.",
+					"description": "The mark on what waits for the person, such as the dot of a session that asks something. It is never text.",
 					"$ref": "#/$defs/color"
 				}
 			}
