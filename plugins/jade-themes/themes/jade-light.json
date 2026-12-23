@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Jade Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#f2f3f2",
+		"background": "#fafbfa",
+		"foreground": "#1a1c1b",
+		"card": "#ffffff",
+		"card-foreground": "#1a1c1b",
+		"muted": "#e6e8e7",
+		"muted-foreground": "#525654",
+		"tertiary": "#616563",
+		"primary": "#067554",
+		"primary-foreground": "#ffffff",
+		"border": "#e1e4e2",
+		"positive": "#1d7629",
+		"negative": "#bc343f",
+		"attention": "#8b5e02"
+	}
+}

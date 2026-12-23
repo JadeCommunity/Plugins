@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Jade Dark",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#0e0f0f",
+		"background": "#131514",
+		"foreground": "#ededed",
+		"card": "#191b1a",
+		"card-foreground": "#ededed",
+		"muted": "#232524",
+		"muted-foreground": "#a3a6a4",
+		"tertiary": "#8b8e8c",
+		"primary": "#5fe3b0",
+		"primary-foreground": "#0e0f0f",
+		"border": "#232524",
+		"positive": "#4cc38a",
+		"negative": "#ed6266",
+		"attention": "#e2a33a"
+	}
+}
