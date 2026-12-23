@@ -1,6 +1,6 @@
 ---
 name: plugins-development
-description: How the plugin SDK and the default plugins of Jade are built and where each side runs. Load before writing, changing or reviewing the SDK or a plugin.
+description: How the plugin SDK, the default plugins and the themes of Jade are built and where each side runs. Load before writing, changing or reviewing the SDK, a plugin or a theme.
 ---
 
 # The SDK and the plugins
@@ -10,6 +10,17 @@ description: How the plugin SDK and the default plugins of Jade are built and wh
 - The server side of a plugin is one JavaScript file that holds everything it uses. It runs in the host, on the QuickJS of `jade-runner`. There is no Node there: no `fs`, no `child_process` and no network, only what the SDK offers.
 - The client side is TSX, built with `nsh`. It runs in an engine of its own in the application.
 - The default plugins use only the public SDK. When one needs something more, the SDK gains it for everyone.
+- A default plugin lives in `plugins/<identifier>/`, with its `plugin.toml` and its files.
+
+## Themes
+
+- A theme is a JSON file with its name, its kind (`dark` or `light`) and its colors. A theme plugin lists its files under `themes` in `plugin.toml` and has no code (D-0122).
+- `schemas/theme.schema.json` is the contract of a theme: every token that the views of Jade name, all required, each an opaque color `#rrggbb`.
+- Application takes the contract and the default themes from this repository at a fixed commit. Its views can use a new token only after it is here, in the schema and in every theme.
+
+## Tests
+
+- Tests live in `test/`, and `devenv tasks run plugins:test` runs them with `bun test`. They check every theme that a `plugin.toml` lists against the contract, and that its text keeps a contrast of 4.5 to 1 on every surface (D-0092).
 
 ## TypeScript
 
