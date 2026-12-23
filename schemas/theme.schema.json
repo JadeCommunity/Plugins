@@ -1,0 +1,108 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://raw.githubusercontent.com/JadeCommunity/Plugins/main/schemas/theme.schema.json",
+	"title": "Jade theme",
+	"description": "A theme that a plugin declares in the themes of its plugin.toml: the colors of Jade's views for one kind of appearance. Every token is required.",
+	"type": "object",
+	"required": ["name", "kind", "colors"],
+	"additionalProperties": false,
+	"properties": {
+		"$schema": {
+			"type": "string"
+		},
+		"name": {
+			"description": "The name that the person reads, such as Jade Dark.",
+			"type": "string",
+			"minLength": 1
+		},
+		"kind": {
+			"description": "Whether the theme draws light text on dark surfaces or dark text on light ones. The person picks a theme for each kind.",
+			"enum": ["dark", "light"]
+		},
+		"colors": {
+			"type": "object",
+			"required": [
+				"sidebar",
+				"background",
+				"foreground",
+				"card",
+				"card-foreground",
+				"muted",
+				"muted-foreground",
+				"tertiary",
+				"primary",
+				"primary-foreground",
+				"border",
+				"positive",
+				"negative",
+				"attention"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"sidebar": {
+					"description": "The window around the session panel, under the sidebar.",
+					"$ref": "#/$defs/color"
+				},
+				"background": {
+					"description": "The session panel.",
+					"$ref": "#/$defs/color"
+				},
+				"foreground": {
+					"description": "The first level of text: titles and the transcript.",
+					"$ref": "#/$defs/color"
+				},
+				"card": {
+					"description": "Raised surfaces, such as the composer.",
+					"$ref": "#/$defs/color"
+				},
+				"card-foreground": {
+					"description": "Text on card.",
+					"$ref": "#/$defs/color"
+				},
+				"muted": {
+					"description": "Hovered and selected rows, the search field, and a primary button that is off.",
+					"$ref": "#/$defs/color"
+				},
+				"muted-foreground": {
+					"description": "The second level of text and the icons: the names of projects.",
+					"$ref": "#/$defs/color"
+				},
+				"tertiary": {
+					"description": "The third level of text: ages, hosts and placeholders.",
+					"$ref": "#/$defs/color"
+				},
+				"primary": {
+					"description": "The accent, on what is alive and on what is selected: a running turn, the selection and the primary action.",
+					"$ref": "#/$defs/color"
+				},
+				"primary-foreground": {
+					"description": "Text and icons on primary.",
+					"$ref": "#/$defs/color"
+				},
+				"border": {
+					"description": "Hairlines between surfaces.",
+					"$ref": "#/$defs/color"
+				},
+				"positive": {
+					"description": "Success, such as the lines a session added.",
+					"$ref": "#/$defs/color"
+				},
+				"negative": {
+					"description": "Failure, such as the lines a session removed.",
+					"$ref": "#/$defs/color"
+				},
+				"attention": {
+					"description": "What waits for the person, such as a session that asks something.",
+					"$ref": "#/$defs/color"
+				}
+			}
+		}
+	},
+	"$defs": {
+		"color": {
+			"description": "An opaque color as #rrggbb.",
+			"type": "string",
+			"pattern": "^#[0-9a-fA-F]{6}$"
+		}
+	}
+}
