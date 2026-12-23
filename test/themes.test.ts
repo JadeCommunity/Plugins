@@ -73,6 +73,14 @@ test("every theme holds the contract of schemas/theme.schema.json", async () => 
 	}
 });
 
+test("the hairlines of every theme are apart from every surface", async () => {
+	for (const file of await themeFiles()) {
+		const { colors } = (await Bun.file(new URL(file, root)).json()) as Theme;
+
+		expect(SURFACES.filter((surface) => colors[surface] === colors.border)).toEqual([]);
+	}
+});
+
 test(`text on every surface of every theme reaches ${MINIMUM_CONTRAST} to 1`, async () => {
 	const failures: string[] = [];
 
