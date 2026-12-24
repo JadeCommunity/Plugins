@@ -5,7 +5,152 @@ code of a plugin runs, and a plugin imports only the parts that it uses.
 
 | Part                        | What it holds                                                                |
 | --------------------------- | ---------------------------------------------------------------------------- |
+| `@jade/plugin-sdk/server`   | what the server side of a plugin is made of                                  |
 | `@jade/plugin-sdk/contract` | the types of the session model, and schemas for what the host gives a plugin |
+| `@jade/plugin-sdk/build`    | the build that makes `server.js`                                             |
+
+## A plugin
+
+The module `src/server.ts` exports the server side of the plugin as `plugin`, and its `plugin.toml` has
+`exports = ["driver"]`. This one drives an agent that reads and writes one JSON message in each line:
+
+```ts
+import { openUnion } from "@jade/plugin-sdk/contract";
+import { Agent, Plugin, Programs, Session, SignIn, Support } from "@jade/plugin-sdk/server";
+import { Effect, Option, Ref, Schema } from "effect";
+
+/** What the agent writes. */
+const Message = openUnion("type", {
+	text: { text: Schema.String },
+	done: {},
+	models: { names: Schema.Array(Schema.String) },
+});
+
+const detect = Effect.fn("detect")(
+	function* () {
+		const programs = yield* Programs;
+		const { standardOutput } = yield* programs.run("agent", ["--version"], { timeout: "5 seconds", outputBytes: 1024 });
+
+		return { version: standardOutput.trim(), signIn: SignIn.Unknown(), support: Support.Supported() };
+	},
+	Effect.catch(() => Effect.succeed({ signIn: SignIn.Unknown(), support: Support.Supported() })),
+);
+
+const agent = Agent.make(
+	{ identifier: "agent", message: Message },
+	{
+		detect,
+
+		session: Effect.fnUntraced(function* (start) {
+			const session = yield* Session;
+			const answers = yield* Ref.make(0);
+
+			return {
+				arguments: start.agentSession === undefined ? ["--json"] : ["--json", "--resume", start.agentSession],
+
+				onPrompt: (content) => session.send({ type: "prompt", content }),
+
+				onCancel: session.send({ type: "cancel" }),
+
+				onMessage: Effect.fnUntraced(function* (message) {
+					if (message.type === "done") return yield* session.endTurn("turnEnded");
+
+					if (message.type !== "text") return;
+
+					const number = yield* Ref.updateAndGet(answers, (last) => last + 1);
+
+					yield* session.publish({
+						kind: "session/message",
+						message: `answer-${number}`,
+						role: "assistant",
+						content: [{ type: "text", text: message.text }],
+					});
+				}),
+			};
+		}),
+
+		offer: () =>
+			Effect.succeed({
+				arguments: ["--json"],
+				messages: [{ type: "models" }],
+				onMessage: (message) => {
+					if (message.type !== "models") return Effect.succeedNone;
+
+					return Effect.succeed(Option.some({ models: message.names.map((name) => ({ name, value: name })) }));
+				},
+			}),
+	},
+);
+
+export const plugin = Plugin.make({ agents: [agent] });
+```
+
+### Errors
+
+A function of a plugin has no error in its type, so TypeScript asks for an answer to each one that can happen.
+`Programs.run` fails with `ProgramNotDeclared`, `ProgramNotFound`, `ProgramTimedOut` or `ProgramOutputTooLarge`. For an error
+that nothing can handle, `Effect.orDie` fails the call on purpose.
+
+A call that fails ends its session: the host shows the message of the error to the person, stops the agent and calls
+`onExit`. Nothing that the call sent or published reaches anyone. The other sessions go on. The message and the stack go
+to `logs/plugins.log` in the state directory of the host.
+
+### Messages of the agent
+
+The host gives the driver each line that the agent writes. The SDK reads it as JSON, decodes it with the schema in `message`
+and calls `onMessage`. An agent changes without the plugin, so no line fails a call:
+
+- A kind that `openUnion` does not know comes as `{ type: "unrecognized" }`.
+- A line that is not JSON is ignored.
+- A line of a known kind whose members do not fit is ignored too, with a warning in the log, once for each problem.
+
+Name only the members that the driver reads. In the runner, decoding a line of Pi takes about 18 µs, of which `JSON.parse` is
+6, and a whole call for a piece of streamed text takes about 0.1 ms.
+
+### The state of a session
+
+`session` runs when a session starts or resumes. What it makes is the state of that session, such as a `Ref`, and the
+functions that it returns hold on to it from call to call. Each session has its own, and it goes away after `onExit`.
+
+That state is only in memory, in one instance of the plugin for all its sessions:
+
+- A call that takes longer than 10 s or fills the 64 MB of memory costs the instance. The host then ends every session of
+  the plugin with an error, and makes a new instance for the next call.
+- When the person opens a session again, `session` runs with nothing but what is in `start`: `agentSession` and the last
+  `plan`. A driver asks the agent for the rest.
+- Detection and the listing of models run in another instance, which shares nothing with the sessions. A variable of a
+  module is therefore no place to pass something from one to the other.
+
+### Work that takes longer than a call
+
+Code of a plugin runs only while the host waits for an answer. The SDK gives the answer when the effect ended, together
+with the fibers that it started with `Effect.forkChild`, so nothing gets lost on the way.
+
+A driver that wants a fiber to outlive the call says so with `Effect.forkScoped`. The fiber then belongs to the session,
+and `onExit` interrupts it. It goes on only while the host calls the plugin, for any session: once the answer is given, it
+stops where it is until the next call. The call that forks it can even end before it starts, unless
+`startImmediately: true` runs it at once until it first waits. What it publishes goes out with the next answer of its own
+session, which can be much later. A fiber of `Effect.forkDetach` goes on in the same way, and nothing interrupts it.
+
+`Programs.run` blocks the whole plugin while the program runs, with every fiber and timer. A driver has no `Programs`, and
+asking for it does not compile.
+
+### What the runner has
+
+The code runs in `jade-runner` of Host, a QuickJS without Node, Bun or a browser. Extend `tsconfig.plugin.json`, and
+TypeScript knows only the globals that exist there. The SDK adds `AbortController`, which Effect needs for a promise that
+takes a signal. There is no `Intl`, `URL` or `crypto`.
+
+`Effect.log` writes to `logs/plugins.log` too, at its level.
+
+## The build
+
+`buildServer` bundles `src/server.ts` of a plugin with everything it uses into `dist/server.js`. The only import that can
+stay is that of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and
+the file that imports it.
+
+The bundle is not minified. `logs/plugins.log` names lines of `server.js`, and `readableStack` puts the lines of the
+sources in their place, with the source map that the build writes beside it.
 
 ## The contract
 
@@ -15,9 +160,6 @@ The types of the session model are those of `jade-protocol` in Host (D-0071), as
   fills in are left out, and a value that the protocol does not have does not compile.
 - What the host gives to a plugin is a schema too, such as `QuestionAnswer`. A newer host can send a kind that the plugin
   does not know. It decodes to `{ type: "unrecognized" }`, and a later value of an enumeration stays as it came.
-
-`openUnion` and `openEnumeration` make schemas that take later kinds and values. They serve for the messages of an agent
-too.
 
 The requests between the server and the client of a plugin will belong here as well. `wit/host.wit` has nothing yet that
 carries them.
