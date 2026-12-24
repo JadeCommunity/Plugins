@@ -86,7 +86,8 @@ const agent = Agent.make(
 export const plugin = Plugin.make({ agents: [agent] });
 ```
 
-`plugins/pi` is a longer example.
+`plugins/pi` is a longer example. Its `detect` uses `supportSince`, which compares the version of an agent with the oldest
+one that the plugin supports.
 
 ### Errors
 
