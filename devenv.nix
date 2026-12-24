@@ -30,6 +30,10 @@ in
   tasks."plugins:test".cwd = toString ./.;
   tasks."plugins:test".after = [ "plugins:runner" ];
 
+  # Bundles the server side of each plugin into its dist/server.js.
+  tasks."plugins:build".exec = "bun run build";
+  tasks."plugins:build".cwd = toString ./.;
+
   # Writes the types that the SDK takes from Host, at the revision of packages/plugin-sdk/host.json.
   tasks."plugins:generate".exec = "bun run --filter @jade/plugin-sdk generate";
   tasks."plugins:generate".cwd = toString ./.;

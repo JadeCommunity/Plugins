@@ -1,0 +1,17 @@
+{
+	"name": "@jade/pi",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "tsc --noEmit --project src && tsc --noEmit"
+	},
+	"dependencies": {
+		"@jade/plugin-sdk": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@total-typescript/tsconfig": "catalog:",
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}
