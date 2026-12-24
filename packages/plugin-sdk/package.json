@@ -7,10 +7,11 @@
 		"./build": "./src/build/index.ts",
 		"./contract": "./src/contract/index.ts",
 		"./server": "./src/server/index.ts",
+		"./test": "./src/test/index.ts",
 		"./tsconfig.plugin.json": "./tsconfig.plugin.json"
 	},
 	"scripts": {
-		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src",
+		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src && tsc --noEmit --project test/fixture",
 		"generate": "bun scripts/generate/index.ts",
 		"runner": "bun scripts/runner.ts"
 	},
