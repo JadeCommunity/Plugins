@@ -1,0 +1,61 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"tabWidth": 2,
+	"printWidth": 120,
+	"semi": true,
+	"singleQuote": false,
+	"jsxSingleQuote": false,
+	"quoteProps": "as-needed",
+	"trailingComma": "all",
+	"arrowParens": "always",
+	"bracketSpacing": true,
+	"endOfLine": "lf",
+	"insertFinalNewline": true,
+	"proseWrap": "preserve",
+	"sortPackageJson": true,
+	"sortImports": {
+		"order": "asc",
+		"ignoreCase": true,
+		"newlinesBetween": true,
+		"internalPattern": ["~/"],
+		"groups": [
+			"side_effect",
+			"type",
+			["builtin", "bun"],
+			"external",
+			"index",
+			["internal", "sibling", "parent"],
+			"virtual"
+		],
+		"customGroups": [
+			{
+				"groupName": "virtual",
+				"elementNamePattern": ["virtual:*", "virtual:*/**"]
+			},
+			{
+				"groupName": "bun",
+				"elementNamePattern": ["bun", "bun:*", "bun:*/**"]
+			}
+		]
+	},
+	"overrides": [
+		{
+			"files": ["*.yml", "*.yaml"],
+			"options": {
+				"useTabs": false,
+				"tabWidth": 2
+			}
+		}
+	],
+	"ignorePatterns": [
+		"**/dist/**",
+		"**/generated/**",
+		"**/recordings/**",
+		"target/**",
+		"bun.lock",
+		"devenv.lock",
+		"skills-lock.json",
+		".pi/mcp.json"
+	]
+}

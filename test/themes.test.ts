@@ -15,15 +15,7 @@ const MINIMUM_TEXT_CONTRAST = 4.5;
 const MINIMUM_MARK_CONTRAST = 3;
 
 const SURFACES = ["sidebar", "background", "card", "muted"];
-const TEXTS = [
-	"foreground",
-	"card-foreground",
-	"muted-foreground",
-	"tertiary",
-	"primary",
-	"positive",
-	"negative",
-];
+const TEXTS = ["foreground", "card-foreground", "muted-foreground", "tertiary", "primary", "positive", "negative"];
 
 // The views draw attention only as the dot of a session that waits, and never as text.
 const MARKS = ["attention"];
@@ -47,19 +39,28 @@ async function themeFiles(): Promise<string[]> {
 
 /** The relative luminance of WCAG 2.2 for an opaque #rrggbb color. */
 function luminance(color: string): number {
-	const [red, green, blue] = [1, 3, 5].map((start) => {
+	const channelAt = (start: number) => {
 		const channel = Number.parseInt(color.slice(start, start + 2), 16) / 255;
 
 		return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-	});
+	};
 
-	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+	return 0.2126 * channelAt(1) + 0.7152 * channelAt(3) + 0.0722 * channelAt(5);
 }
 
 function contrast(first: string, second: string): number {
-	const [darker, lighter] = [luminance(first), luminance(second)].sort((one, other) => one - other);
+	const luminances = [luminance(first), luminance(second)];
 
-	return (lighter + 0.05) / (darker + 0.05);
+	return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
+}
+
+/** The color of a token. The schema requires every token, so a missing one is a mistake of a test. */
+function colorOf(theme: Theme, token: string): string {
+	const color = theme.colors[token];
+
+	if (color === undefined) throw new Error(`${theme.name} has no color ${token}`);
+
+	return color;
 }
 
 test("finds the themes of the default theme plugin", async () => {
@@ -90,7 +91,7 @@ test(`text reaches ${MINIMUM_TEXT_CONTRAST} to 1 and marks ${MINIMUM_MARK_CONTRA
 	const failures: string[] = [];
 
 	for (const file of await themeFiles()) {
-		const { name, colors } = (await Bun.file(new URL(file, root)).json()) as Theme;
+		const theme = (await Bun.file(new URL(file, root)).json()) as Theme;
 		const pairs = [
 			...TEXTS.flatMap((text) => SURFACES.map((surface) => ({ color: text, surface, minimum: MINIMUM_TEXT_CONTRAST }))),
 			...MARKS.flatMap((mark) => SURFACES.map((surface) => ({ color: mark, surface, minimum: MINIMUM_MARK_CONTRAST }))),
@@ -98,9 +99,9 @@ test(`text reaches ${MINIMUM_TEXT_CONTRAST} to 1 and marks ${MINIMUM_MARK_CONTRA
 		];
 
 		for (const { color, surface, minimum } of pairs) {
-			const ratio = contrast(colors[color], colors[surface]);
+			const ratio = contrast(colorOf(theme, color), colorOf(theme, surface));
 
-			if (ratio < minimum) failures.push(`${name}: ${color} on ${surface} is ${ratio.toFixed(2)} to 1`);
+			if (ratio < minimum) failures.push(`${theme.name}: ${color} on ${surface} is ${ratio.toFixed(2)} to 1`);
 		}
 	}
 

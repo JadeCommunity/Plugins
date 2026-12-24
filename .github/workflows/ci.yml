@@ -1,0 +1,46 @@
+name: CI
+run-name: CI (${{ github.event.pull_request.title || github.event.head_commit.message || format('Manual run by {0}', github.actor) }})
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # A run on main is the only macOS check of a merged commit, so its group holds the commit and no later merge
+  # cancels or replaces it. A pull request has one group per branch, and a push cancels the run it replaces.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check on ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Pull requests run on Linux only. Pushes to main and manual runs add macOS (D-0079).
+      matrix:
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"Linux","runner":"ubuntu-24.04"}]' || '[{"name":"Linux","runner":"ubuntu-24.04"},{"name":"macOS","runner":"macos-15"}]') }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Devenv
+        uses: JadeCommunity/Actions/setup-devenv@v1
+
+      - name: Check Format
+        run: devenv tasks run plugins:format
+
+      - name: Check Types
+        run: devenv tasks run plugins:check
+
+      - name: Run Lint
+        run: devenv tasks run plugins:lint
+
+      - name: Run Tests
+        run: devenv tasks run plugins:test

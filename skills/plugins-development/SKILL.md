@@ -20,7 +20,13 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 
 ## Tests
 
-- Tests live in `test/`, and `devenv tasks run plugins:test` runs them with `bun test`. They check every theme that a `plugin.toml` lists against the contract, that its text keeps a contrast of 4.5 to 1 on every surface (D-0092), and that `attention`, which is a mark and never text, keeps 3 to 1.
+- Tests live in `test/` of the repository, a package or a plugin, never in `src/`. `devenv tasks run plugins:test` runs all of them with `bun test`.
+- The tests of the themes check every theme that a `plugin.toml` lists against the contract, that its text keeps a contrast of 4.5 to 1 on every surface (D-0092), and that `attention`, which is a mark and never text, keeps 3 to 1.
+
+## Checks
+
+- `devenv tasks run plugins:format plugins:check plugins:lint plugins:test`, and CI runs the same.
+- oxfmt and oxlint come from `package.json` and also run as Git hooks (D-0115). The rules of `@jade/lint` of Application hold here too (D-0119), although nothing runs them yet: guard clauses and no `else`, a blank line before `return` and control flow, whole words.
 
 ## TypeScript
 

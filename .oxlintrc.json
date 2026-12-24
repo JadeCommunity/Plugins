@@ -1,0 +1,138 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "node", "promise"],
+	"options": {
+		"typeAware": true,
+		"typeCheck": true
+	},
+	"categories": {
+		"correctness": "error",
+		"suspicious": "warn"
+	},
+	"env": {
+		"builtin": true,
+		"node": true,
+		"es2026": true
+	},
+	"rules": {
+		"typescript/consistent-return": "off",
+		"typescript/no-unnecessary-type-assertion": "off",
+		"typescript/no-unsafe-type-assertion": "off",
+		"eslint/eqeqeq": ["error", "smart"],
+		"eslint/no-unused-vars": [
+			"error",
+			{
+				"vars": "all",
+				"varsIgnorePattern": "^_",
+				"args": "after-used",
+				"argsIgnorePattern": "^_",
+				"ignoreRestSiblings": true
+			}
+		],
+		"eslint/no-var": "error",
+		"eslint/object-shorthand": [
+			"error",
+			"always",
+			{
+				"avoidQuotes": true,
+				"ignoreConstructors": false
+			}
+		],
+		"eslint/prefer-arrow-callback": "error",
+		"eslint/prefer-const": [
+			"error",
+			{
+				"destructuring": "all"
+			}
+		],
+		"eslint/prefer-exponentiation-operator": "error",
+		"eslint/prefer-rest-params": "error",
+		"eslint/prefer-spread": "error",
+		"eslint/prefer-template": "error",
+		"eslint/no-useless-rename": "error",
+		"import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+		"import/first": "error",
+		"import/no-duplicates": "error",
+		"import/no-mutable-exports": "error",
+		"import/no-self-import": "error",
+		"unicorn/error-message": "error",
+		"unicorn/escape-case": "error",
+		"unicorn/new-for-builtins": "error",
+		"unicorn/no-instanceof-builtins": "error",
+		"unicorn/no-new-array": "error",
+		"unicorn/no-new-buffer": "error",
+		"unicorn/number-literal-case": "error",
+		"unicorn/prefer-dom-node-text-content": "error",
+		"unicorn/prefer-includes": "error",
+		"unicorn/prefer-node-protocol": "error",
+		"unicorn/prefer-number-properties": "error",
+		"unicorn/prefer-string-starts-ends-with": "error",
+		"unicorn/prefer-type-error": "error",
+		"unicorn/throw-new-error": "error",
+		"eslint/no-shadow": "off",
+		"promise/always-return": "off",
+		"unicorn/consistent-function-scoping": "off",
+		"unicorn/no-array-reverse": "off",
+		"unicorn/no-array-sort": "off",
+		"typescript/consistent-type-imports": [
+			"warn",
+			{
+				"fixStyle": "separate-type-imports",
+				"prefer": "type-imports"
+			}
+		],
+		"typescript/explicit-member-accessibility": [
+			"warn",
+			{
+				"accessibility": "explicit"
+			}
+		],
+		"typescript/no-explicit-any": "off",
+		"eslint/no-console": [
+			"warn",
+			{
+				"allow": ["error", "warn"]
+			}
+		],
+		"eslint/no-restricted-properties": [
+			"error",
+			{
+				"object": "Reflect",
+				"property": "apply",
+				"message": "Replace this Reflect call with a direct call or property access. `Reflect.apply` and `Reflect.get` skip type checking."
+			},
+			{
+				"object": "Reflect",
+				"property": "get",
+				"message": "Replace this Reflect call with a direct call or property access. `Reflect.apply` and `Reflect.get` skip type checking."
+			}
+		],
+		"eslint/sort-imports": [
+			"warn",
+			{
+				"ignoreCase": true,
+				"ignoreDeclarationSort": true
+			}
+		],
+		"import/no-default-export": "warn",
+		"oxc/no-accumulating-spread": "warn"
+	},
+	"overrides": [
+		{
+			"files": ["**/*.config.ts", "**/*.config.mts", "**/*.config.cts", "**/*.config.tsx", "**/*.d.ts"],
+			"rules": {
+				"import/no-default-export": "off"
+			}
+		},
+		{
+			"files": ["**/*.d.ts"],
+			"rules": {
+				"eslint/no-console": "off",
+				"eslint/no-restricted-properties": "off",
+				"eslint/sort-imports": "off",
+				"oxc/no-accumulating-spread": "off"
+			}
+		}
+	],
+	"ignorePatterns": ["**/dist/**", "**/generated/**", "target/**"]
+}

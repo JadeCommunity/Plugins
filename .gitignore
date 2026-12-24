@@ -9,3 +9,5 @@ result
 /.pi/extensions/
 /.agents/skills/
 node_modules/
+dist/
+/target/
