@@ -6,6 +6,9 @@ import { Effect } from "effect";
 /** The oldest version of Pi that the plugin supports. It is the version that the recordings were made with. */
 const oldestVersion = [1, 8, 0] as const;
 
+/** A semantic version. The part after the three numbers says that it is a pre-release or names the build. */
+const versionPattern = /^v*(\d+)\.(\d+)\.(\d+)(?:[-+][\dA-Za-z.+-]+)?$/;
+
 /** What the host shows when the plugin cannot read the version, which does not stop a session. */
 const unknown: Detection = { signIn: SignIn.Unknown(), support: Support.Supported() };
 
@@ -18,9 +21,13 @@ export const detect = Effect.fn("Pi.detect")(
 	function* () {
 		const programs = yield* Programs;
 		const output = yield* programs.run("pi", ["--version"], { timeout: "10 seconds", outputBytes: 4096 });
-		const version = output.standardOutput.trim().split("\n")[0];
 
-		if (output.exitCode !== 0 || version === undefined || version === "") return unknown;
+		const version = output.standardOutput
+			.split("\n")
+			.map((line) => line.trim())
+			.find((line) => line !== "");
+
+		if (output.exitCode !== 0 || version === undefined) return unknown;
 
 		return { version, signIn: SignIn.Unknown(), support: supportOf(version) };
 	},
@@ -34,10 +41,11 @@ export const detect = Effect.fn("Pi.detect")(
 
 /** A version that cannot be read counts as supported, and a pre-release counts as its version. */
 function supportOf(version: string): Support {
-	const parts = /^v?(\d+)\.(\d+)\.(\d+)/.exec(version)?.slice(1).map(Number);
-	const difference = parts?.map((part, index) => part - (oldestVersion[index] ?? 0)).find((part) => part !== 0) ?? 0;
+	const numbers = versionPattern.exec(version)?.slice(1, 4).map(Number) ?? oldestVersion;
+	const differences = oldestVersion.map((oldest, index) => (numbers[index] ?? 0) - oldest);
+	const firstDifference = differences.find((difference) => difference !== 0) ?? 0;
 
-	if (difference >= 0) return Support.Supported();
+	if (firstDifference >= 0) return Support.Supported();
 
 	return Support.Unsupported({
 		hint: `Pi ${version} is older than ${oldestVersion.join(".")}, the oldest version that this plugin supports. Update Pi.`,
