@@ -23,9 +23,14 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 - Tests live in `test/` of the repository, a package or a plugin, never in `src/`. `devenv tasks run plugins:test` runs all of them with `bun test`.
 - The tests of the themes check every theme that a `plugin.toml` lists against the contract, that its text keeps a contrast of 4.5 to 1 on every surface (D-0092), and that `attention`, which is a mark and never text, keeps 3 to 1.
 
+## The SDK
+
+- `packages/plugin-sdk` is the package `@jade/plugin-sdk`. Its README says what each part holds and how it works. Keep it true.
+- The types of the session model and of the interfaces of the host are generated from Host, at the revision in `packages/plugin-sdk/host.json`. Never edit a file in `generated/`. Change the revision or the generator, and run `devenv tasks run plugins:generate`.
+
 ## Checks
 
-- `devenv tasks run plugins:format plugins:check plugins:lint plugins:test`, and CI runs the same.
+- `devenv tasks run plugins:format plugins:check plugins:lint plugins:test`, and CI runs the same. `plugins:check` also compares the generated types with Host.
 - oxfmt and oxlint come from `package.json` and also run as Git hooks (D-0115). The rules of `@jade/lint` of Application hold here too (D-0119), although nothing runs them yet: guard clauses and no `else`, a blank line before `return` and control flow, whole words.
 
 ## TypeScript
