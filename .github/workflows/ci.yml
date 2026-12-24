@@ -36,6 +36,7 @@ jobs:
       - name: Check Format
         run: devenv tasks run plugins:format
 
+      # Also compares the generated types with Host, at the revision that the SDK pins.
       - name: Check Types
         run: devenv tasks run plugins:check
 

@@ -1,0 +1,22 @@
+{
+	"name": "@jade/plugin-sdk",
+	"private": true,
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		"./contract": "./src/contract/index.ts"
+	},
+	"scripts": {
+		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src",
+		"generate": "bun scripts/generate/index.ts"
+	},
+	"dependencies": {
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@bytecodealliance/jco": "catalog:",
+		"@total-typescript/tsconfig": "catalog:",
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

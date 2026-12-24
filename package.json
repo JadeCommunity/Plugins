@@ -7,14 +7,16 @@
 			"plugins/*"
 		],
 		"catalog": {
+			"@bytecodealliance/jco": "^1.44.0",
 			"@total-typescript/tsconfig": "^1.0.4",
 			"@types/bun": "^1.5.0",
+			"effect": "4.2.1",
 			"typescript": "^7.1.2"
 		}
 	},
 	"type": "module",
 	"scripts": {
-		"check": "tsc --noEmit",
+		"check": "tsc --noEmit && bun run --filter './packages/*' check",
 		"format": "oxfmt",
 		"lint": "oxlint --deny-warnings",
 		"test": "bun test"
