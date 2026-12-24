@@ -10,6 +10,7 @@ import { makeConfiguration, modelOption, thinkingLevelOption } from "./configura
 import { makeConversation } from "./conversation.ts";
 import { makeDialogs } from "./dialogs.ts";
 import { makeNotices } from "./notices.ts";
+import { promptOf } from "./prompt.ts";
 import { makeResponses } from "./responses.ts";
 import { makeToolCalls } from "./tool-calls.ts";
 import { makeTurn } from "./turn.ts";
@@ -105,14 +106,14 @@ export const openSession = Effect.fn("Pi.openSession")(function* (start: Session
 		onMessage,
 
 		onPrompt: Effect.fnUntraced(function* (content) {
-			const message = content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+			const prompt = promptOf(content);
 
 			yield* turn.start;
 			yield* resetTurn;
 
-			if (message !== "") return yield* commands.sendInOrder("prompt", { message });
+			if (prompt !== undefined) return yield* commands.sendInOrder("prompt", prompt);
 
-			yield* notices.show("The prompt has no text, and Pi takes only text.");
+			yield* notices.show("The prompt has neither a text nor an image.");
 			yield* turn.end("refused");
 		}),
 

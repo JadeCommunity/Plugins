@@ -59,11 +59,36 @@ test("a prompt that Pi rejects shows its error and ends the turn", async () => {
 	]);
 });
 
-test("a prompt without text ends the turn, and Pi does not get it", async () => {
+test("the images of a prompt follow its text, both in the order of the person", async () => {
+	const { command } = await openSession();
+
+	const prompt = [
+		{ type: "text", text: "Before" },
+		{ type: "image", mediaType: "image/png", data: "AAAA" },
+		{ type: "text", text: "Between" },
+		{ type: "image", mediaType: "image/jpeg", data: "BBBB" },
+	] as const;
+
+	expect(await command({ prompt })).toEqual([
+		{
+			write: {
+				id: "jade-5",
+				type: "prompt",
+				message: "Before\nBetween",
+				images: [
+					{ type: "image", data: "AAAA", mimeType: "image/png" },
+					{ type: "image", data: "BBBB", mimeType: "image/jpeg" },
+				],
+			},
+		},
+	]);
+});
+
+test("a prompt without a text and without an image ends the turn, and Pi does not get it", async () => {
 	const { command } = await openSession();
 
 	expect(await command({ prompt: [] })).toMatchObject([
-		{ emit: { content: [{ text: "The prompt has no text, and Pi takes only text." }] } },
+		{ emit: { content: [{ text: "The prompt has neither a text nor an image." }] } },
 		{ endTurn: "refused" },
 	]);
 });

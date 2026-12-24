@@ -1,6 +1,8 @@
 import type { Model } from "./messages.ts";
 import type { AgentModel, ConfigurationOptionChoice } from "@jade/plugin-sdk/contract";
 
+import { imagesOf } from "./images.ts";
+
 /** Every thinking level of Pi, in its order. */
 const thinkingLevels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
@@ -21,7 +23,12 @@ export function agentModel(model: Model, defaultLevel: string | undefined): Agen
 }
 
 export function modelChoice(model: Model): ConfigurationOptionChoice {
-	return { value: valueOf(model), name: model.name || model.id, description: model.provider };
+	return {
+		value: valueOf(model),
+		name: model.name || model.id,
+		description: model.provider,
+		images: imagesOf(model),
+	};
 }
 
 export function levelChoice(level: string): ConfigurationOptionChoice {

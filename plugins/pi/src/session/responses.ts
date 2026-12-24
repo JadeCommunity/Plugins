@@ -108,6 +108,9 @@ export const makeResponses = Effect.fnUntraced(function* ({ commands, configurat
 
 		yield* notices.show(error);
 
+		// The options tell the host the model that still holds, which decides about the images of the next prompt.
+		if (response.command === "set_model") return yield* configuration.update({});
+
 		if (response.command !== "prompt") return;
 
 		// Pi can do nothing before somebody signs in, and the host says so in the list of agents.

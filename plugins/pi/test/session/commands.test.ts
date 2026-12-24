@@ -30,6 +30,20 @@ test("a model that Pi refuses does not hold the commands after it", async () => 
 	expect(actions).not.toContainEqual({ endTurn: expect.anything() });
 });
 
+test("a model that Pi refuses leaves the options as they were, and they show again", async () => {
+	const { command, receive } = await openSession();
+	const model = { provider: "example", id: "small", name: "Small", input: ["text", "image"] };
+
+	await receive(success("get_state", { model }));
+
+	const [options] = await receive(success("get_available_models", { models: [model] }));
+
+	await command(change("model", "example/gone"));
+
+	expect((await receive(refusal("set_model", "Model not found"))).at(-1)).toEqual(options);
+	expect(options).toMatchObject({ emit: { kind: "session/configurationOptions" } });
+});
+
 test("a second change of model holds the commands after it again", async () => {
 	const { command, receive } = await openSession();
 
