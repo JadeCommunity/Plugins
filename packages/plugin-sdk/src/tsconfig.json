@@ -1,4 +1,4 @@
 {
 	"extends": "../tsconfig.plugin.json",
-	"include": ["."]
+	"include": ["contract", "server"]
 }
