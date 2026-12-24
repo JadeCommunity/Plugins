@@ -1,0 +1,60 @@
+import type { JsonValue } from "@jade/plugin-sdk/server";
+
+import { expect, test } from "bun:test";
+
+import { openSession } from "../support.ts";
+
+/** What the title of a call says, for a tool that Pi runs without having announced it. */
+async function titleOf(toolName: string, parameters: JsonValue) {
+	const { receive } = await openSession();
+	const [description] = await receive({ type: "tool_execution_start", toolCallId: "call", toolName, args: parameters });
+
+	return description;
+}
+
+function end(toolName: string, parameters: JsonValue, isError = false) {
+	return {
+		type: "tool_execution_end",
+		toolCallId: "call",
+		toolName,
+		args: parameters,
+		isError,
+		result: { content: [] },
+	};
+}
+
+test("the title of a call says what the tool does, and names the tool when it is not known", async () => {
+	expect(await titleOf("bash", { command: "bun test\necho done" })).toMatchObject({
+		emit: { title: "Run bun test", category: "execute", locations: [] },
+	});
+
+	expect(await titleOf("ls", {})).toMatchObject({ emit: { title: "List .", category: "search" } });
+	expect(await titleOf("grep", { path: "src" })).toMatchObject({ emit: { title: "grep", locations: ["src"] } });
+	expect(await titleOf("deploy", null)).toMatchObject({ emit: { title: "deploy", category: "other" } });
+});
+
+test("each block of an edit becomes a diff, and a block without both texts does not", async () => {
+	const { receive } = await openSession();
+
+	const edits = [{ oldText: "a", newText: "b" }, { oldText: "c" }, { oldText: "d", newText: "" }];
+	const [, ...diffs] = await receive(end("edit", { path: "note.txt", edits }));
+
+	expect(diffs).toMatchObject([
+		{ emit: { kind: "session/diff", diff: "call:0", path: "note.txt", oldText: "a", newText: "b" } },
+		{ emit: { kind: "session/diff", diff: "call:1", path: "note.txt", oldText: "d", newText: "" } },
+	]);
+});
+
+test("an edit of an older version has its block in the arguments", async () => {
+	const { receive } = await openSession();
+
+	expect(await receive(end("edit", { path: "note.txt", oldText: "a", newText: "b" }))).toHaveLength(2);
+});
+
+test("a tool that failed has no diff", async () => {
+	const { receive } = await openSession();
+
+	expect(await receive(end("write", { path: "note.txt", content: "text" }, true))).toMatchObject([
+		{ emit: { kind: "session/toolCall", status: "failed" } },
+	]);
+});
