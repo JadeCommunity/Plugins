@@ -4,6 +4,7 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
+		"./build": "./src/build/index.ts",
 		"./contract": "./src/contract/index.ts",
 		"./server": "./src/server/index.ts",
 		"./tsconfig.plugin.json": "./tsconfig.plugin.json"
