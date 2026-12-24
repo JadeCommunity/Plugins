@@ -1,11 +1,13 @@
 import type { Model } from "./messages.ts";
 import type { AgentModel, ConfigurationOptionChoice } from "@jade/plugin-sdk/contract";
 
+import { imageSupport } from "./images.ts";
+
 /** The value of the model that Claude Code starts on without `--model`. */
 export const defaultModel = "default";
 
 export function modelChoice({ value, displayName, description }: Model): ConfigurationOptionChoice {
-	return { value, name: displayName ?? value, description: description ?? undefined };
+	return { value, name: displayName ?? value, description: description ?? undefined, images: imageSupport };
 }
 
 export function effortChoice(level: string): ConfigurationOptionChoice {

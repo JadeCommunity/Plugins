@@ -1,3 +1,5 @@
+import type { JsonValue } from "@jade/plugin-sdk/server";
+
 import { expect } from "bun:test";
 
 import { Effect } from "effect";
@@ -19,6 +21,27 @@ const text = (content: string) => ({ type: "text", text: content });
 const cancelled = (toolCall: string) => {
 	return { emit: { kind: "session/toolCall", session: "session-1", toolCall, status: "cancelled" } };
 };
+
+testEverywhere("a prompt reaches Claude Code with its texts and its images in the order of the person", (host) => {
+	return Effect.gen(function* () {
+		const session = yield* openSession(host);
+		const image = { type: "image", mediaType: "image/png", data: "AAAA" } as const;
+		const source = { type: "base64", media_type: "image/png", data: "AAAA" };
+		const messageWith = (...content: JsonValue[]) => {
+			return [{ write: { type: "user", message: { role: "user", content } } }];
+		};
+
+		const prompt = [{ type: "text", text: "Before" }, image, { type: "text", text: "After" }] as const;
+
+		expect(yield* session.command({ prompt })).toEqual(
+			messageWith(text("Before"), { type: "image", source }, text("After")),
+		);
+
+		yield* session.write(result());
+
+		expect(yield* session.command({ prompt: [image] })).toEqual(messageWith({ type: "image", source }));
+	});
+});
 
 testEverywhere("the result of a turn says why it ended", (host) => {
 	return Effect.gen(function* () {

@@ -39,11 +39,21 @@ export function controlRequest(identifier: string, request: ControlRequest): Jso
 	return { type: "control_request", request_id: identifier, request };
 }
 
-/** The message of a prompt, with a block for each piece of text. */
+/** The message of a prompt, with a block for each text and each image, in the order of the person. */
 export function userMessage(prompt: ReadonlyArray<PromptContent>): JsonValue {
-	const content = prompt.flatMap((block) => (block.type === "text" ? [{ type: "text", text: block.text }] : []));
+	return { type: "user", message: { role: "user", content: prompt.flatMap(blocksOf) } };
+}
 
-	return { type: "user", message: { role: "user", content } };
+/** A block of a prompt as the Messages API of Claude has it. A kind that the plugin does not know is left out. */
+function blocksOf(block: PromptContent): JsonValue[] {
+	switch (block.type) {
+		case "text":
+			return [{ type: "text", text: block.text }];
+		case "image":
+			return [{ type: "image", source: { type: "base64", media_type: block.mediaType, data: block.data } }];
+		case "unrecognized":
+			return [];
+	}
 }
 
 /** The message that lets a tool run with `input`. */
