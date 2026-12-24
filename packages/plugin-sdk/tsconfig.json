@@ -6,5 +6,5 @@
 		"allowImportingTsExtensions": true,
 		"noEmit": true
 	},
-	"include": ["scripts", "src/build", "test"]
+	"include": ["scripts", "src/build", "src/test", "test"]
 }
