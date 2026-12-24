@@ -94,6 +94,12 @@
 				"allow": ["error", "warn"]
 			}
 		],
+		"eslint/no-underscore-dangle": [
+			"warn",
+			{
+				"allow": ["_tag"]
+			}
+		],
 		"eslint/no-restricted-properties": [
 			"error",
 			{
@@ -127,6 +133,8 @@
 		{
 			"files": ["**/*.d.ts"],
 			"rules": {
+				"typescript/consistent-type-imports": "off",
+				"typescript/explicit-member-accessibility": "off",
 				"eslint/no-console": "off",
 				"eslint/no-restricted-properties": "off",
 				"eslint/sort-imports": "off",

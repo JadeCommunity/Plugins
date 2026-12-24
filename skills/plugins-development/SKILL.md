@@ -35,6 +35,7 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 
 ## TypeScript
 
+- The code of a plugin reads as its own logic. It holds no name or tag of `wit/host.wit`: what is missing goes into the SDK.
 - Use Effect 4 for services, errors, schemas and concurrency. Expected failures are typed errors, not exceptions.
 - Decode what crosses a boundary with a Schema: a line of an agent, the output of a program, a message between the two sides.
 - Bundle with Bun.

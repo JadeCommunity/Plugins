@@ -4,19 +4,22 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
-		"./contract": "./src/contract/index.ts"
+		"./contract": "./src/contract/index.ts",
+		"./server": "./src/server/index.ts",
+		"./tsconfig.plugin.json": "./tsconfig.plugin.json"
 	},
 	"scripts": {
 		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src",
 		"generate": "bun scripts/generate/index.ts"
 	},
-	"dependencies": {
-		"effect": "catalog:"
-	},
 	"devDependencies": {
 		"@bytecodealliance/jco": "catalog:",
 		"@total-typescript/tsconfig": "catalog:",
 		"@types/bun": "catalog:",
+		"effect": "catalog:",
 		"typescript": "catalog:"
+	},
+	"peerDependencies": {
+		"effect": "catalog:"
 	}
 }
