@@ -16,15 +16,18 @@
 	},
 	"type": "module",
 	"scripts": {
-		"check": "tsc --noEmit && bun run --filter './packages/*' check",
+		"check": "tsc --noEmit && bun run --filter './packages/*' --filter './plugins/*' check",
 		"format": "oxfmt",
 		"lint": "oxlint --deny-warnings",
-		"test": "bun test"
+		"test": "bun test",
+		"build": "bun scripts/build-plugins.ts"
 	},
 	"devDependencies": {
+		"@jade/plugin-sdk": "workspace:*",
 		"@total-typescript/tsconfig": "catalog:",
 		"@types/bun": "catalog:",
 		"ajv": "^8.20.0",
+		"effect": "catalog:",
 		"oxfmt": "^0.84.0",
 		"oxlint": "^1.99.0",
 		"oxlint-tsgolint": "^7.1.2000",

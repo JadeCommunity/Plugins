@@ -86,6 +86,8 @@ const agent = Agent.make(
 export const plugin = Plugin.make({ agents: [agent] });
 ```
 
+`plugins/pi` is a longer example.
+
 ### Errors
 
 A function of a plugin has no error in its type, so TypeScript asks for an answer to each one that can happen.
@@ -148,7 +150,7 @@ takes a signal. There is no `Intl`, `URL` or `crypto`.
 
 `buildServer` bundles `src/server.ts` of a plugin with everything it uses into `dist/server.js`. The only import that can
 stay is that of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and
-the file that imports it.
+the file that imports it. `devenv tasks run plugins:build` builds every plugin of this repository.
 
 The bundle is not minified. `logs/plugins.log` names lines of `server.js`, and `readableStack` puts the lines of the
 sources in their place, with the source map that the build writes beside it.
@@ -167,7 +169,9 @@ the plugin runs are functions of the test.
 Bun executes the runner too, so the limits of the host are missing: a loop does not end, and memory grows.
 
 `Recording` reads a session of an agent that was written down as JSON Lines, plays it and gives the steps on which the
-plugin did something else than expected. Its documentation describes the steps.
+plugin did something else than expected. Its documentation describes the steps. `plugins/pi/test/recordings.test.ts` plays
+four recordings in both places. The one with 41 steps takes 8 ms in Bun and 64 ms in the runner, of which 50 are the start of
+the first instance. In a process that is warm it takes 1 ms and 21 ms.
 
 ## The contract
 
