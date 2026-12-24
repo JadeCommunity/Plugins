@@ -1,6 +1,6 @@
 import { $ } from "bun";
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import host from "../host.json";
@@ -15,14 +15,24 @@ const checkouts = fileURLToPath(new URL("../../../target/host/", import.meta.url
 export async function checkOutHost(): Promise<string> {
 	const folder = `${checkouts}${host.revision}`;
 
-	// Git writes the working tree last, so a checkout that was interrupted has no such file.
-	if (existsSync(`${folder}/wit/host.wit`)) return folder;
+	if (existsSync(folder)) return folder;
 
-	await mkdir(folder, { recursive: true });
+	await mkdir(checkouts, { recursive: true });
 
-	await $`git init --quiet`.cwd(folder);
-	await $`git fetch --quiet --depth 1 ${host.repository} ${host.revision}`.cwd(folder);
-	await $`git checkout --quiet --detach FETCH_HEAD`.cwd(folder);
+	// The type check and the build of the runner can both be the first. Each fetches into a folder of its own, and the
+	// one that ends first gives it the name.
+	const incoming = await mkdtemp(`${checkouts}incoming-`);
+
+	try {
+		await $`git init --quiet`.cwd(incoming);
+		await $`git fetch --quiet --depth 1 ${host.repository} ${host.revision}`.cwd(incoming);
+		await $`git checkout --quiet --detach FETCH_HEAD`.cwd(incoming);
+		await rename(incoming, folder);
+	} catch (error) {
+		await rm(incoming, { recursive: true, force: true });
+
+		if (!existsSync(folder)) throw error;
+	}
 
 	return folder;
 }
