@@ -21,11 +21,13 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 ## Tests
 
 - Tests live in `test/` of the repository, a package or a plugin, never in `src/`. `devenv tasks run plugins:test` runs all of them with `bun test`.
+- A plugin with a server side plays recordings of its agent with `Recording` of `@jade/plugin-sdk/test`, in Bun and in the runner of Host. `plugins:test` first builds that runner with Rust, once for each revision of `host.json`.
 - The tests of the themes check every theme that a `plugin.toml` lists against the contract, that its text keeps a contrast of 4.5 to 1 on every surface (D-0092), and that `attention`, which is a mark and never text, keeps 3 to 1.
 
 ## The SDK
 
 - `packages/plugin-sdk` is the package `@jade/plugin-sdk`. Its README says what each part holds and how it works. Keep it true.
+- `plugins/pi` is the example of the SDK. It is the start of the Pi plugin that T-0101 completes.
 - The types of the session model and of the interfaces of the host are generated from Host, at the revision in `packages/plugin-sdk/host.json`. Never edit a file in `generated/`. Change the revision or the generator, and run `devenv tasks run plugins:generate`.
 
 ## Checks
@@ -38,4 +40,4 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 - The code of a plugin reads as its own logic. It holds no name or tag of `wit/host.wit`: what is missing goes into the SDK.
 - Use Effect 4 for services, errors, schemas and concurrency. Expected failures are typed errors, not exceptions.
 - Decode what crosses a boundary with a Schema: a line of an agent, the output of a program, a message between the two sides.
-- Bundle with Bun.
+- Bundle with `buildServer` of the SDK, which `devenv tasks run plugins:build` runs for every plugin.

@@ -1,0 +1,10 @@
+{
+	"extends": "@total-typescript/tsconfig/bundler/no-dom/library",
+	"compilerOptions": {
+		"lib": ["es2023"],
+		"types": ["bun"],
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	},
+	"include": ["test"]
+}
