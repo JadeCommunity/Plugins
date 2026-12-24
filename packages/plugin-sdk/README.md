@@ -174,6 +174,10 @@ plugin did something else than expected. Its documentation describes the steps. 
 those of Pi in both places. The one with 41 steps takes 8 ms in Bun and 64 ms in the runner, of which 50 are the start of
 the first instance. In a process that is warm it takes 1 ms and 21 ms.
 
+A new recording needs no `expect`. `Recording.writeExpected` writes what the plugin does into its steps, and
+`devenv tasks run plugins:expect --input recording=plugins/pi/recordings/cancel.jsonl` does it in this repository. Read
+what it wrote: a plugin that is wrong writes its own mistakes.
+
 ## The contract
 
 The types of the session model are those of `jade-protocol` in Host (D-0071), as a plugin meets them:

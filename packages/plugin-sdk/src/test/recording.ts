@@ -132,6 +132,25 @@ export function differences(replayed: ReadonlyArray<ReplayedStep>) {
 	});
 }
 
+/**
+ * Writes what the plugin did into `expect` of each step that differs, in the recording in the file `path`, and gives
+ * their lines. The other lines stay as they are.
+ *
+ * It takes whatever the plugin did, also what is wrong, so read the difference before you commit it.
+ */
+export const writeExpected = Effect.fnUntraced(function* (path: string, replayed: ReadonlyArray<ReplayedStep>) {
+	const text = yield* Effect.promise(() => Bun.file(path).text());
+	const lines = text.trimEnd().split("\n");
+	const changed = differences(replayed);
+
+	for (const { line, actual } of changed)
+		lines[line - 1] = JSON.stringify({ ...JSON.parse(lines[line - 1] ?? "{}"), expect: actual });
+
+	yield* Effect.promise(() => Bun.write(path, `${lines.join("\n")}\n`));
+
+	return changed.map(({ line }) => line);
+});
+
 /** The messages that the plugin sent to the agent, in order. */
 export function sent(replayed: ReadonlyArray<ReplayedStep>): JsonValue[] {
 	return replayed
