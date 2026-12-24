@@ -22,7 +22,8 @@ async function buildRunner(): Promise<void> {
 
 	const component = `${folder}/target/wasm32-wasip2/debug/jade_runner.wasm`;
 
-	await $`bunx jco transpile ${component} --name runner --instantiation sync --no-typescript --out-dir ${output}`.quiet();
+	// Without --no-install and before `bun install`, bunx runs another package of npm that has this name.
+	await $`bunx --no-install jco transpile ${component} --name runner --instantiation sync --no-typescript --out-dir ${output}`.quiet();
 	await Bun.write(revision, host.revision);
 }
 
