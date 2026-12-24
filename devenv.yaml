@@ -3,4 +3,5 @@ inputs:
     url: github:JadeCommunity/Nix
     flake: false
 imports:
+  - jade/profiles/rust
   - jade/profiles/typescript
