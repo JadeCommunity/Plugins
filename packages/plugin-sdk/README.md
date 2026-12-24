@@ -99,6 +99,19 @@ A call that fails ends its session: the host shows the message of the error to t
 `onExit`. Nothing that the call sent or published reaches anyone. The other sessions go on. The message and the stack go
 to `logs/plugins.log` in the state directory of the host.
 
+### Images
+
+A prompt can have images between its texts, and `onPrompt` gets their bytes in base64. The host sends one only when the
+driver said that the model of the session takes its media type. A model says so with a member such as
+`images: { mediaTypes: ["image/png", "image/jpeg"] }`, both in the offer and in the choices of the option of category
+`model`. One without that member takes none. The clients show it to the person before they send.
+
+The host judges a prompt by the model that the person picked last, before the agent answered the change. A driver
+therefore publishes the options again when the agent refuses it.
+
+The host checked the bytes of an image: they are of its media type and at most 8 MiB. A prompt takes at most 12 MiB as
+JSON, and that fits in the memory of a plugin with the copies that `JSON.stringify` and `session.send` make.
+
 ### Messages of the agent
 
 The host gives the driver each line that the agent writes. The SDK reads it as JSON, decodes it with the schema in `message`
@@ -118,7 +131,7 @@ functions that it returns hold on to it from call to call. Each session has its 
 
 That state is only in memory, in one instance of the plugin for all its sessions:
 
-- A call that takes longer than 10 s or fills the 64 MB of memory costs the instance. The host then ends every session of
+- A call that takes longer than 10 s or fills the 160 MB of memory costs the instance. The host then ends every session of
   the plugin with an error, and makes a new instance for the next call.
 - When the person opens a session again, `session` runs with nothing but what is in `start`: `agentSession` and the last
   `plan`. A driver asks the agent for the rest.

@@ -182,7 +182,9 @@ export interface ConfigurationChange {
 export type Command = CommandPrompt | CommandCancel | CommandAnswerPermission | CommandAnswerQuestion | CommandChangeConfiguration;
 /**
  * A prompt, as the JSON of a list of `PromptContent`. The host sends
- * one only when no turn runs.
+ * one only when no turn runs. It has an image only when the driver said
+ * that the model of the session takes its media type, in the options of
+ * the session or in `AgentOffer`. The host checked its bytes.
  */
 export interface CommandPrompt {
   tag: 'prompt',
@@ -224,7 +226,8 @@ export type Action = ActionEmit | ActionWrite | ActionAskPermission | ActionAskQ
  * update is of a `session/` kind and names the session of the call.
  * The kinds `session/turn`, `session/permissionRequest`,
  * `session/question` and `session/snapshot` are the host's: the
- * other actions and the host make them. So are the state of the
+ * other actions and the host make them. So is a block of the type
+ * `image`, because the host keeps the bytes. So are the state of the
  * session, whether it settles after its turn, whether it waits for
  * the person and its error, which a `session/details` update leaves
  * out.

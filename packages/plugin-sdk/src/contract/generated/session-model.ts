@@ -85,10 +85,26 @@ export const TextContent = Schema.Struct({
 
 export type TextContent = typeof TextContent.Type;
 
-/** A block of the content of a prompt. In M-0001 a prompt is text (D-0086). Images and file mentions come later as new variants. */
+/** The format of an image, as its media type. The host checks the bytes of an image against it, so it takes only the ones that it knows. */
+export const ImageMediaType = openEnumeration(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+
+export type ImageMediaType = typeof ImageMediaType.Type;
+
+/** An image that the person adds to a prompt. */
+export const PromptImage = Schema.Struct({
+	/** The bytes of the image, in base64 with padding (RFC 4648, section 4). */
+	data: Schema.String,
+	mediaType: ImageMediaType,
+});
+
+export type PromptImage = typeof PromptImage.Type;
+
+/** A block of the content of a prompt. File mentions come later as a new variant (T-0168). */
 export const PromptContent = openUnion("type", {
 	/** Text that the person wrote. */
 	text: TextContent.fields,
+	/** An image, when the model of the session takes it. */
+	image: PromptImage.fields,
 });
 
 export type PromptContent = typeof PromptContent.Type;
@@ -166,6 +182,11 @@ export type AgentModel = {
 	 * this model. Empty when the agent offers no choice.
 	 */
 	readonly efforts?: ReadonlyArray<ConfigurationOptionChoice>;
+	/**
+	 * The images that a prompt can carry on this model. Left out when the model
+	 * takes none, or when the agent does not say (T-0022).
+	 */
+	readonly images?: ImageSupport;
 	/** The name of the model, for the person. */
 	readonly name: string;
 	/**
@@ -229,6 +250,12 @@ export type ConfigurationOptionCategory =
 /** One value that a select option can take. */
 export type ConfigurationOptionChoice = {
 	readonly description?: string;
+	/**
+	 * The images that a prompt can carry while this value holds, as in
+	 * `AgentModel` (T-0022). Only a value of an option of category `model` sets
+	 * it.
+	 */
+	readonly images?: ImageSupport;
 	/** The name of the value, for the person. */
 	readonly name: string;
 	/**
@@ -291,6 +318,15 @@ export type DiffUpdate = {
 	readonly oldText?: string;
 	readonly path: string;
 	readonly toolCall?: ToolCallIdentifier;
+};
+
+/**
+ * The images that a model takes in a prompt, as the plugin of its agent says
+ * (D-0080, T-0022).
+ */
+export type ImageSupport = {
+	/** The media types that the model takes. */
+	readonly mediaTypes: ReadonlyArray<ImageMediaType>;
 };
 
 /**
