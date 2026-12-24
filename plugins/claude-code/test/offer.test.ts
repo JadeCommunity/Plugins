@@ -47,7 +47,18 @@ testEverywhere("a model has its value for a name when Claude Code gives none, an
 	return Effect.gen(function* () {
 		const [offer] = yield* list(host, answerTo("jade-1", { models: [{ value: "local" }] }));
 
-		expect(offer?.models).toEqual([{ value: "local", name: "local", efforts: [] }]);
+		expect(offer?.models).toMatchObject([{ value: "local", name: "local", efforts: [] }]);
+	});
+});
+
+testEverywhere("every model takes images, because Claude Code does not say which ones do", (host) => {
+	return Effect.gen(function* () {
+		const [offer] = yield* list(host, answerTo("jade-1", { models: [{ value: "default" }, { value: "haiku" }] }));
+
+		expect(offer?.models).toHaveLength(2);
+
+		for (const { images } of offer?.models ?? [])
+			expect(images).toEqual({ mediaTypes: ["image/png", "image/jpeg", "image/gif", "image/webp"] });
 	});
 });
 

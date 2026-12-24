@@ -33,6 +33,11 @@ The lines and what they expect are the same. Their form is that of the SDK:
 - `sent`, which is what a working client wrote for a command, became an `input` step after that command.
 - `start` names the session, `session-1`.
 
+Since T-0022 the steps also expect the images that each model takes. No recording has a prompt with an image, because
+Claude Code is not installed where that was written. The form of the message is that of the documentation of the Agent
+SDK ([Send a follow-up with an image](https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode)), and
+`test/session/turn.test.ts` checks it.
+
 A session asks for its settings with `get_settings` when the person picked no effort. The driver started to do that after
 most sessions were recorded, so only `effort.jsonl` has the answer. No `input` stands for the requests that start a
 session, because the ones of Host do not have them either.
