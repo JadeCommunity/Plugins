@@ -11,3 +11,4 @@ result
 node_modules/
 dist/
 /target/
+/.cargo/config.toml
