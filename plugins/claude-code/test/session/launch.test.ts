@@ -14,6 +14,8 @@ const everySession = [
 	"--include-partial-messages",
 	"--permission-prompt-tool",
 	"stdio",
+	"--thinking-display",
+	"summarized",
 ];
 
 testEverywhere("a session starts on what the person picked, and a resumed one on its own", (host) => {
