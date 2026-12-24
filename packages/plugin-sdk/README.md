@@ -8,6 +8,7 @@ code of a plugin runs, and a plugin imports only the parts that it uses.
 | `@jade/plugin-sdk/server`   | what the server side of a plugin is made of                                  |
 | `@jade/plugin-sdk/contract` | the types of the session model, and schemas for what the host gives a plugin |
 | `@jade/plugin-sdk/build`    | the build that makes `server.js`                                             |
+| `@jade/plugin-sdk/test`     | a host for tests, and the recordings of an agent                             |
 
 ## A plugin
 
@@ -152,6 +153,22 @@ the file that imports it.
 The bundle is not minified. `logs/plugins.log` names lines of `server.js`, and `readableStack` puts the lines of the
 sources in their place, with the source map that the build writes beside it.
 
+## Tests
+
+`TestHost` calls a plugin as the host does and gives what the plugin asked for, with its JSON decoded. The programs that
+the plugin runs are functions of the test.
+
+- `TestHost.inBun(plugin)` runs the sources in Bun. The error of a plugin is the one that it threw, and a debugger works.
+- `TestHost.inRunner(bundle)` runs the `server.js` of `buildServer` in `jade-runner`, at the revision of Host in
+  `host.json`. It finds what Bun hides, such as a global that the runner lacks or a timer that stops between two calls.
+  A stack names the lines of the sources. `devenv tasks run plugins:runner` builds the runner, and `plugins:test` runs it
+  first.
+
+Bun executes the runner too, so the limits of the host are missing: a loop does not end, and memory grows.
+
+`Recording` reads a session of an agent that was written down as JSON Lines, plays it and gives the steps on which the
+plugin did something else than expected. Its documentation describes the steps.
+
 ## The contract
 
 The types of the session model are those of `jade-protocol` in Host (D-0071), as a plugin meets them:
@@ -171,4 +188,5 @@ the protocol, and the interfaces of the host from `wit/host.wit`. Nobody edits t
 and fails when they differ.
 
 To move to another revision, change `host.json`, run `devenv tasks run plugins:generate` and read the difference. The
-generator stops at a schema that it does not know, so that nothing of the protocol gets lost.
+generator stops at a schema that it does not know, so that nothing of the protocol gets lost. The next run of the tests
+builds the runner of that revision.
