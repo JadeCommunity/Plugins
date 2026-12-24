@@ -1,0 +1,51 @@
+import type { ToolArguments } from "../messages.ts";
+import type { ToolCallCategory } from "@jade/plugin-sdk/contract";
+
+import { textIn } from "./arguments.ts";
+
+/** What a tool of Pi does, the verb of its title, and the argument that the verb is about. */
+type Tool = { category: ToolCallCategory; verb: string; subject: string };
+
+const tools: Partial<Record<string, Tool>> = {
+	bash: { category: "execute", verb: "Run", subject: "command" },
+	edit: { category: "edit", verb: "Edit", subject: "path" },
+	find: { category: "search", verb: "Find", subject: "pattern" },
+	grep: { category: "search", verb: "Search for", subject: "pattern" },
+	ls: { category: "search", verb: "List", subject: "path" },
+	read: { category: "read", verb: "Read", subject: "path" },
+	write: { category: "edit", verb: "Write", subject: "path" },
+};
+
+export function categoryOf(name: string): ToolCallCategory {
+	return tools[name]?.category ?? "other";
+}
+
+/** A short description of a tool call for the person. A tool that is not known here keeps its name. */
+export function titleOf(name: string, parameters: ToolArguments): string {
+	const tool = tools[name];
+
+	if (tool === undefined) return name;
+
+	const subject = subjectOf(name, textIn(parameters, tool.subject));
+
+	return subject === undefined ? name : `${tool.verb} ${subject}`;
+}
+
+function subjectOf(name: string, subject: string | undefined): string | undefined {
+	switch (name) {
+		case "bash":
+			// A command can have several lines, and the first one has to do.
+			return subject?.split("\n")[0];
+		case "ls":
+			return subject ?? ".";
+		default:
+			return subject;
+	}
+}
+
+/** The files that a tool call reads or changes, as far as its arguments say. */
+export function locationsOf(parameters: ToolArguments): string[] {
+	const path = textIn(parameters, "path");
+
+	return path === undefined ? [] : [path];
+}

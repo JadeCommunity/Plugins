@@ -1,5 +1,3 @@
-# The start of the Pi plugin in TypeScript, as the example of the SDK. T-0101 completes it, and until then Jade uses the one
-# of Host.
 identifier = "pi"
 name = "Pi"
 version = "0.1.0"

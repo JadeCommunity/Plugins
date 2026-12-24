@@ -27,7 +27,7 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 ## The SDK
 
 - `packages/plugin-sdk` is the package `@jade/plugin-sdk`. Its README says what each part holds and how it works. Keep it true.
-- `plugins/pi` is the example of the SDK. It is the start of the Pi plugin that T-0101 completes.
+- `plugins/pi` is the plugin of Pi and the example of the SDK. Its driver is one module for each part of a session, in `src/session/`.
 - The types of the session model and of the interfaces of the host are generated from Host, at the revision in `packages/plugin-sdk/host.json`. Never edit a file in `generated/`. Change the revision or the generator, and run `devenv tasks run plugins:generate`.
 
 ## Checks

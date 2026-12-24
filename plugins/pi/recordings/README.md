@@ -1,13 +1,37 @@
 # Recordings of Pi
 
-Sessions of Pi 1.8.0 in RPC mode, copied from `crates/jade-plugin-pi/recordings` of Host. Its README says how they were
-made and what was replaced in them. The steps are those of `Recording` in `@jade/plugin-sdk/test`.
+Sessions of Pi in RPC mode, copied from `crates/jade-plugin-pi/recordings` of Host at 1ba7fde. The steps are those of
+`Recording` in `@jade/plugin-sdk/test`. What each step expects comes from the Rust plugin.
 
-| File                       | What it holds                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `text-and-tool-call.jsonl` | Text, a `read` tool call and its result, usage, and the start of a session.      |
-| `cancel.jsonl` | A turn that the person cancels while the text streams. |
-| `retry-after-error.jsonl` | A provider that answers 529 once. Pi retries and settles. |
-| `models.jsonl`             | The run that lists the models of Pi, with the thinking level that each starts on. |
+| File                          | What it holds                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------- |
+| `text-and-tool-call.jsonl`    | Text, a `read` tool call and its result, usage, and the start of a session.            |
+| `edit-and-write.jsonl`        | An `edit` and a `write` that Pi runs together, with thinking turned on.                |
+| `cancel.jsonl`                | A turn that the person cancels while the text streams.                                 |
+| `retry-after-error.jsonl`     | A provider that answers 529 once. Pi retries and settles.                              |
+| `retry-exhausted.jsonl`       | A provider that always answers 529. Pi gives up after three tries.                     |
+| `not-signed-in.jsonl`         | A configuration folder with no provider. Pi rejects the prompt.                        |
+| `configuration.jsonl`         | A change of model, a change of thinking level, and a model that does not exist.        |
+| `resumed-configuration.jsonl` | A session of Pi 1.10.0 that resumes on its model and level, with a prompt right after. |
+| `extension-dialogs.jsonl`     | An extension command that opens `select`, `confirm`, `input` and `editor`.             |
+| `models.jsonl`                | The run that lists the models, with the thinking level that each starts on.            |
 
-One thing changed: the last step of `models.jsonl` expects the whole offer, where the one of Host has only its models.
+The others are of Pi 1.8.0. The last step of `models.jsonl` expects the whole offer, where the one of Host has only its
+models. Nothing else changed.
+
+## How they were made
+
+They were recorded with the cheapest model of the owner's provider and short prompts. The two retries come from a local
+server that imitates the Responses API of the provider, and the resumed session from one that always answers `ok`. The
+dialogs come from a small extension with one command that calls each dialog method of `ctx.ui`.
+
+These things were replaced before the recordings were kept:
+
+- The paths of the machine became `/home/user/project`, `/home/user/.pi/agent` and
+  `/usr/local/lib/node_modules/@earendil-works/pi-coding-agent`.
+- The provider became `example`, `Example Router` and `https://models.example.com/v1`.
+- The system message lost its sections and its list of tools, and `resumed-configuration.jsonl` the slash commands of the
+  owner's skills.
+- The `thinkingSignature` members, which hold encrypted reasoning, were removed.
+
+Each `input` is a message that the driver sent and that Pi took when the session was recorded.

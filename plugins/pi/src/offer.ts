@@ -1,10 +1,14 @@
-import type { PiMessage } from "./messages.ts";
+import type { MessageOf, PiMessage } from "./messages.ts";
 import type { OfferRun } from "@jade/plugin-sdk/server";
 
 import { Effect, Option, Ref, Schema } from "effect";
 
-import { agentModel } from "./configuration.ts";
 import { AvailableModels, State } from "./messages.ts";
+import { agentModel } from "./models.ts";
+
+const readState = Schema.decodeUnknownOption(State);
+
+const readModels = Schema.decodeUnknownOption(AvailableModels);
 
 /**
  * Lists the models of Pi before any session exists, with the thinking level that a session of each one gets when the
@@ -14,28 +18,24 @@ import { AvailableModels, State } from "./messages.ts";
  * writing the file of a session.
  */
 export const offer = Effect.fnUntraced(function* () {
-	const defaultLevel = yield* Ref.make<string | undefined>(undefined);
+	const defaultLevel = yield* Ref.make(Option.none<string>());
 
 	const onMessage = Effect.fnUntraced(function* (message: PiMessage) {
 		if (message.type !== "response" || !message.success) return Option.none();
 
 		if (message.command === "get_state") {
-			const state = Schema.decodeUnknownOption(State)(message.data);
-
-			// Pi starts a model that does not reason at `off` whatever the default, so its level says nothing.
-			if (Option.isSome(state) && state.value.model?.reasoning === true)
-				yield* Ref.set(defaultLevel, state.value.thinkingLevel);
+			yield* Ref.set(defaultLevel, defaultLevelIn(message.data));
 
 			return Option.none();
 		}
 
 		if (message.command !== "get_available_models") return Option.none();
 
-		const level = yield* Ref.get(defaultLevel);
+		const level = Option.getOrUndefined(yield* Ref.get(defaultLevel));
 
-		return Schema.decodeUnknownOption(AvailableModels)(message.data).pipe(
-			Option.map(({ models }) => ({ models: models.map((model) => agentModel(model, level)) })),
-		);
+		return Option.map(readModels(message.data), ({ models }) => {
+			return { models: models.map((model) => agentModel(model, level)) };
+		});
 	});
 
 	const run: OfferRun<PiMessage> = {
@@ -49,3 +49,14 @@ export const offer = Effect.fnUntraced(function* () {
 
 	return run;
 });
+
+/**
+ * The person's default thinking level, in the state of a run that started without `--thinking`. Pi starts a model that
+ * does not reason at `off` whatever the default, so the level of such a model says nothing.
+ */
+function defaultLevelIn(data: MessageOf<"response">["data"]): Option.Option<string> {
+	return readState(data).pipe(
+		Option.filter(({ model }) => model?.reasoning === true),
+		Option.flatMap(({ thinkingLevel }) => Option.fromNullOr(thinkingLevel ?? null)),
+	);
+}
