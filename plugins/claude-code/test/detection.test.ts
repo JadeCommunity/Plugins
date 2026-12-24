@@ -33,10 +33,10 @@ function testDetection(name: string, programs: TestPrograms, expected: Status) {
 const unknown = { version: undefined, signIn: { tag: "unknown" }, support: { tag: "supported" } } as const;
 const signedIn = { ...unknown, signIn: { tag: "signed-in" } } as const;
 
-for (const version of ["2.1.332", "2.2.0", "3.0.0", "2.1.333-beta.1"])
+for (const version of ["2.1.332", "2.1.332-beta.1", "2.2.0", "3.0.0"])
 	testDetection(`the version ${version} is supported`, claude(`${version} (Claude Code)\n`), { ...signedIn, version });
 
-for (const version of ["2.1.331", "2.0.999", "1.9.9", "2.1.332-beta.1"])
+for (const version of ["2.1.331", "2.0.999", "1.9.9", "2.1.331-beta.1"])
 	testDetection(`the version ${version} needs an update`, claude(`${version} (Claude Code)`), {
 		...signedIn,
 		version,

@@ -5,7 +5,7 @@ import { expect, test } from "bun:test";
 
 import { Effect, Schema } from "effect";
 
-import { Agent, Plugin, Programs, SignIn, Support } from "../../src/server/index.ts";
+import { Agent, Plugin, Programs, SignIn, Support, supportSince } from "../../src/server/index.ts";
 import { serve } from "../../src/server/serve.ts";
 import { failure, Message, noPrograms, offer } from "./support.ts";
 
@@ -140,4 +140,27 @@ test("an agent that the plugin does not define fails the call, and the error nam
 	expect(() => agents.detect("other", [])).toThrow("plugin.toml declares the agent other");
 	expect(() => driver.start(start)).toThrow("plugin.toml declares the agent other");
 	expect(() => driver.listModels("other", [])).toThrow("plugin.toml declares the agent other");
+});
+
+test("a plugin supports the oldest version, a pre-release of it, and what it cannot read", () => {
+	const oldest = { agent: "Agent", version: "1.8.0", update: "Update it." };
+
+	for (const version of [
+		"1.8.0",
+		"1.8.0-rc.1",
+		"v1.8.0+build.5",
+		"1.10.0",
+		"2.0.0",
+		"not a version",
+		"1.7",
+		"",
+		undefined,
+	])
+		expect(supportSince(oldest, version)).toEqual(Support.Supported());
+
+	for (const version of ["1.7.9", "1.7.9-rc.1", "0.9.9", "v1.7.10"]) {
+		const hint = `Agent ${version} is older than 1.8.0, the oldest version that this plugin supports. Update it.`;
+
+		expect(supportSince(oldest, version)).toEqual(Support.Unsupported({ hint }));
+	}
 });

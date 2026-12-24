@@ -1,13 +1,10 @@
 import type { Detection } from "@jade/plugin-sdk/server";
 
-import { Programs, SignIn, Support } from "@jade/plugin-sdk/server";
+import { Programs, SignIn, Support, supportSince } from "@jade/plugin-sdk/server";
 import { Effect } from "effect";
 
 /** The oldest version of Pi that the plugin supports. It is the version that the recordings were made with. */
-const oldestVersion = [1, 8, 0] as const;
-
-/** A semantic version. The part after the three numbers says that it is a pre-release or names the build. */
-const versionPattern = /^v*(\d+)\.(\d+)\.(\d+)(?:[-+][\dA-Za-z.+-]+)?$/;
+const oldestVersion = { agent: "Pi", version: "1.8.0", update: "Update Pi." };
 
 /** What the host shows when the plugin cannot read the version, which does not stop a session. */
 const unknown: Detection = { signIn: SignIn.Unknown(), support: Support.Supported() };
@@ -29,7 +26,7 @@ export const detect = Effect.fn("Pi.detect")(
 
 		if (output.exitCode !== 0 || version === undefined) return unknown;
 
-		return { version, signIn: SignIn.Unknown(), support: supportOf(version) };
+		return { version, signIn: SignIn.Unknown(), support: supportSince(oldestVersion, version) };
 	},
 	Effect.catchTags({
 		ProgramNotDeclared: () => Effect.succeed(unknown),
@@ -38,16 +35,3 @@ export const detect = Effect.fn("Pi.detect")(
 		ProgramTimedOut: () => Effect.succeed(unknown),
 	}),
 );
-
-/** A version that cannot be read counts as supported, and a pre-release counts as its version. */
-function supportOf(version: string): Support {
-	const numbers = versionPattern.exec(version)?.slice(1, 4).map(Number) ?? oldestVersion;
-	const differences = oldestVersion.map((oldest, index) => (numbers[index] ?? 0) - oldest);
-	const firstDifference = differences.find((difference) => difference !== 0) ?? 0;
-
-	if (firstDifference >= 0) return Support.Supported();
-
-	return Support.Unsupported({
-		hint: `Pi ${version} is older than ${oldestVersion.join(".")}, the oldest version that this plugin supports. Update Pi.`,
-	});
-}
