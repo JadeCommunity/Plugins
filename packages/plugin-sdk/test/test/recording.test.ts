@@ -56,3 +56,27 @@ test("a line that is no step fails, and the error names the recording and the li
 	expect(failure).toBeInstanceOf(Recording.RecordingInvalid);
 	expect(failure.message).toStartWith("session, line 2: ");
 });
+
+test("what the plugin does becomes what the recording expects, and the lines that fit stay as they are", async () => {
+	const fits = '{ "output": {"type":"time"}, "expect": [{"write":7}] }';
+
+	const changed = await Effect.runPromise(
+		Effect.gen(function* () {
+			const recording = yield* readSteps(start, fits, '{"input":7}', '{"command":{"prompt":"hello"}}', '{"exit":null}');
+			const steps = yield* Recording.replay(recording, TestHost.inBun(plugin), "fixture");
+
+			return yield* Recording.writeExpected(join(folder, "session.jsonl"), steps);
+		}),
+	);
+
+	const lines = (await Bun.file(join(folder, "session.jsonl")).text()).split("\n");
+	const prompt = [{ write: [{ text: "hello", type: "text" }] }];
+
+	expect(changed).toEqual([4, 5]);
+	expect(lines.slice(0, 3)).toEqual([start, fits, '{"input":7}']);
+	expect(lines.slice(3, 5).map((line) => JSON.parse(line))).toEqual([
+		{ command: { prompt: "hello" }, expect: prompt },
+		{ exit: null, expect: [] },
+	]);
+	expect(lines.slice(5)).toEqual([""]);
+});

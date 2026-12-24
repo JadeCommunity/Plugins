@@ -22,6 +22,7 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 
 - Tests live in `test/` of the repository, a package or a plugin, never in `src/`. `devenv tasks run plugins:test` runs all of them with `bun test`.
 - A plugin with a server side plays recordings of its agent with `Recording` of `@jade/plugin-sdk/test`, in Bun and in the runner of Host. `plugins:test` first builds that runner with Rust, once for each revision of `host.json`.
+- `devenv tasks run plugins:expect --input recording=plugins/pi/recordings/cancel.jsonl` writes what the plugin does into the `expect` of a recording. Read the difference before you commit it.
 - The tests of the themes check every theme that a `plugin.toml` lists against the contract, that its text keeps a contrast of 4.5 to 1 on every surface (D-0092), and that `attention`, which is a mark and never text, keeps 3 to 1.
 
 ## The SDK

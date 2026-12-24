@@ -38,6 +38,12 @@ in
   tasks."plugins:generate".exec = "bun run --filter @jade/plugin-sdk generate";
   tasks."plugins:generate".cwd = toString ./.;
 
+  # Writes what the plugin does into the steps of a recording that have no `expect` yet or another one, with
+  # --input recording=plugins/pi/recordings/cancel.jsonl.
+  tasks."plugins:expect".exec = "bun scripts/write-expected.ts";
+  tasks."plugins:expect".cwd = toString ./.;
+  tasks."plugins:expect".showOutput = true;
+
   # Builds the runner of Host at that revision, for the tests. It does nothing when the runner is there already.
   tasks."plugins:runner".exec = "bun run --filter @jade/plugin-sdk runner";
   tasks."plugins:runner".cwd = toString ./.;
