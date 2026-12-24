@@ -65,6 +65,22 @@ test("a model that reasons offers the levels of its map, and those up to high wi
 	expect(await effortsOf({ ...reasoning, thinkingLevelMap })).toEqual(["off", "low", "medium", "high", "xhigh"]);
 });
 
+test("a model says which images it takes, and one that takes only text says nothing", async () => {
+	const models = [
+		{ ...reasoning, id: "sees", input: ["text", "image"] },
+		{ ...reasoning, id: "reads", input: ["text"] },
+		{ ...reasoning, id: "older" },
+	];
+
+	const offered = await offerAfter(success("get_available_models", { models }));
+
+	expect(offered?.map((model) => model.images)).toEqual([
+		{ mediaTypes: ["image/png", "image/jpeg", "image/gif", "image/webp"] },
+		undefined,
+		undefined,
+	]);
+});
+
 test("no other line gives the models", async () => {
 	expect(
 		await offerAfter("not JSON", success("get_state", {}), refusal("get_available_models", "no"), {

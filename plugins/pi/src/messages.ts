@@ -1,4 +1,4 @@
-import { openUnion } from "@jade/plugin-sdk/contract";
+import { openEnumeration, openUnion } from "@jade/plugin-sdk/contract";
 import { Schema } from "effect";
 
 /** A member that Pi leaves out or sets to null when it has nothing to say. */
@@ -12,6 +12,9 @@ export const Model = Schema.Struct({
 	provider: Schema.String,
 	name: Schema.optionalKey(Schema.String),
 	contextWindow: maybe(Schema.Number),
+
+	/** What a message for the model can hold. */
+	input: Schema.optionalKey(Schema.Array(openEnumeration(["text", "image"]))),
 
 	/** Whether the model reasons, so that it has thinking levels beyond `off`. */
 	reasoning: Schema.optionalKey(Schema.Boolean),

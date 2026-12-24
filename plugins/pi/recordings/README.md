@@ -15,15 +15,21 @@ Sessions of Pi in RPC mode, copied from `crates/jade-plugin-pi/recordings` of Ho
 | `resumed-configuration.jsonl` | A session of Pi 1.10.0 that resumes on its model and level, with a prompt right after. |
 | `extension-dialogs.jsonl`     | An extension command that opens `select`, `confirm`, `input` and `editor`.             |
 | `models.jsonl`                | The run that lists the models, with the thinking level that each starts on.            |
+| `images.jsonl`                | Two pictures: one after a question, and one without a text.                            |
 
-The others are of Pi 1.8.0. The last step of `models.jsonl` expects the whole offer, where the one of Host has only its
-models. Nothing else changed.
+`resumed-configuration.jsonl` and `images.jsonl` are of Pi 1.10.0, and the others of 1.8.0. The last step of
+`models.jsonl` expects the whole offer, where the one of Host has only its models. Since T-0022 the steps also expect the
+images that each model takes, and the options again after a model that Pi refused.
 
 ## How they were made
 
 They were recorded with the cheapest model of the owner's provider and short prompts. The two retries come from a local
 server that imitates the Responses API of the provider, and the resumed session from one that always answers `ok`. The
 dialogs come from a small extension with one command that calls each dialog method of `ctx.ui`.
+
+`images.jsonl` comes from the driver of this plugin and Claude Haiku 5.5, without extensions, skills and tools. The
+pictures were drawn for it: a red circle on white, and a yellow triangle on blue. Its list of models was cut to two, and
+its provider keeps its name.
 
 These things were replaced before the recordings were kept:
 
