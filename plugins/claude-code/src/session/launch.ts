@@ -2,7 +2,14 @@ import type { SessionStart, SettingValues } from "@jade/plugin-sdk/server";
 
 import { defaultModel } from "../models.ts";
 
-/** What makes Claude Code speak stream-json, stream the pieces of a message, and ask the client for every permission. */
+/**
+ * What makes Claude Code speak stream-json, stream the pieces of a message, ask the client for every permission, and give
+ * the text of its thoughts.
+ *
+ * With `--print`, Claude Code leaves that text out unless `--thinking-display` asks for it (T-0170). `--help` does not
+ * name the option, and a version without it does not start. It is there since 2.1.112 at the latest
+ * (https://github.com/anthropics/claude-code/issues/49268), which is older than any version that the plugin supports.
+ */
 const sessionArguments = [
 	"--print",
 	"--output-format",
@@ -13,6 +20,8 @@ const sessionArguments = [
 	"--include-partial-messages",
 	"--permission-prompt-tool",
 	"stdio",
+	"--thinking-display",
+	"summarized",
 ];
 
 /**
