@@ -29,6 +29,18 @@
         "effect": "catalog:",
       },
     },
+    "plugins/claude-code": {
+      "name": "@jade/claude-code",
+      "dependencies": {
+        "@jade/plugin-sdk": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@total-typescript/tsconfig": "catalog:",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "plugins/pi": {
       "name": "@jade/pi",
       "dependencies": {
@@ -123,6 +135,8 @@
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.10", "", {}, "sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w=="],
+
+    "@jade/claude-code": ["@jade/claude-code@workspace:plugins/claude-code"],
 
     "@jade/pi": ["@jade/pi@workspace:plugins/pi"],
 
