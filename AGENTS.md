@@ -13,11 +13,11 @@ The SDK for Jade plugins and the default plugins, written in TypeScript with Eff
 
 Load a skill before the work it covers:
 
-| Skill | Work |
-| --- | --- |
-| `plugins-development` | writing or changing the SDK or a plugin |
-| `jade-code` | writing or reviewing code |
-| `jade-tooling` | devenv files, tasks, tools and skills |
-| `jade-workflow` | a worktree, a commit, a push or a pull request |
-| `jade-planning` | a record of the planning database |
-| `humanizer` | Markdown, a commit body or the text of a pull request |
+| Skill                 | Work                                                  |
+| --------------------- | ----------------------------------------------------- |
+| `plugins-development` | writing or changing the SDK or a plugin               |
+| `jade-code`           | writing or reviewing code                             |
+| `jade-tooling`        | devenv files, tasks, tools and skills                 |
+| `jade-workflow`       | a worktree, a commit, a push or a pull request        |
+| `jade-planning`       | a record of the planning database                     |
+| `humanizer`           | Markdown, a commit body or the text of a pull request |
