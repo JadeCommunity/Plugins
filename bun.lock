@@ -16,14 +16,15 @@
     },
     "packages/plugin-sdk": {
       "name": "@jade/plugin-sdk",
-      "dependencies": {
-        "effect": "catalog:",
-      },
       "devDependencies": {
         "@bytecodealliance/jco": "catalog:",
         "@total-typescript/tsconfig": "catalog:",
         "@types/bun": "catalog:",
+        "effect": "catalog:",
         "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "effect": "catalog:",
       },
     },
   },
