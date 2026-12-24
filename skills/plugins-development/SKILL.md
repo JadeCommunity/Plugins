@@ -31,6 +31,13 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 - `plugins/pi` is the plugin of Pi and the example of the SDK. Its driver is one module for each part of a session, in `src/session/`.
 - The types of the session model and of the interfaces of the host are generated from Host, at the revision in `packages/plugin-sdk/host.json`. Never edit a file in `generated/`. Change the revision or the generator, and run `devenv tasks run plugins:generate`.
 
+## Releases
+
+- Host carries the default plugins of a release of this repository, by its version and the SHA-256 of each archive (D-0110). Every plugin in `plugins/` is a default plugin, and they are released together: `version` is the same in each `plugin.toml`.
+- To release, raise `version` in every `plugin.toml` in a pull request, merge it, and push the tag `v<version>` of that commit of `main`. CI then makes the release. Then put the version and the hashes of `SHA256SUMS` in `crates/jade/default-plugins.toml` of Host.
+- `devenv tasks run plugins:archives` makes the same files in `dist/release`. The same commit gives the same bytes on every machine, and a test checks that nothing of the machine is in an archive.
+- An archive holds `plugin.toml` and the files that it names. `scripts/release/plugins.ts` reads those names, so a new kind of file needs a line there.
+
 ## Checks
 
 - `devenv tasks run plugins:format plugins:check plugins:lint plugins:test`, and CI runs the same. `plugins:check` also compares the generated types with Host.

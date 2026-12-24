@@ -1,0 +1,45 @@
+name: Release
+run-name: Release ${{ github.ref_name }}
+
+# A tag such as v0.1.0, on a commit of main, releases the default plugins. Host takes them by the version and the hash of
+# each archive (D-0110).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # .cargo/config.toml sets flags for the linker of the owner's Mac. An empty RUSTFLAGS replaces them (T-0089).
+    env:
+      RUSTFLAGS: ""
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check Commit
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::The tag $GITHUB_REF_NAME is not on main"
+            exit 1
+          }
+
+      - name: Setup Devenv
+        uses: JadeCommunity/Actions/setup-devenv@v1
+
+      - name: Run Tests
+        run: devenv tasks run plugins:check plugins:test
+
+      - name: Make Archives
+        run: devenv tasks run plugins:archives --input tag="$GITHUB_REF_NAME"
+
+      - name: Create Release
+        run: gh release create "$GITHUB_REF_NAME" dist/release/* --verify-tag --title "$GITHUB_REF_NAME" --notes "The default plugins. SHA256SUMS has the hash of each file. A source map gives the lines of the sources for those in logs/plugins.log."
