@@ -170,7 +170,7 @@ Bun executes the runner too, so the limits of the host are missing: a loop does 
 
 `Recording` reads a session of an agent that was written down as JSON Lines, plays it and gives the steps on which the
 plugin did something else than expected. Its documentation describes the steps. `plugins/pi/test/recordings.test.ts` plays
-four recordings in both places. The one with 41 steps takes 8 ms in Bun and 64 ms in the runner, of which 50 are the start of
+those of Pi in both places. The one with 41 steps takes 8 ms in Bun and 64 ms in the runner, of which 50 are the start of
 the first instance. In a process that is warm it takes 1 ms and 21 ms.
 
 ## The contract
