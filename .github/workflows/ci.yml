@@ -58,3 +58,7 @@ jobs:
 
       - name: Run Tests
         run: devenv tasks run plugins:test
+
+      # It shows the hashes, which are those that the same commit has on every other machine.
+      - name: Make Archives
+        run: devenv tasks run plugins:archives

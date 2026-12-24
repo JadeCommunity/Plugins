@@ -34,6 +34,12 @@ in
   tasks."plugins:build".exec = "bun run build";
   tasks."plugins:build".cwd = toString ./.;
 
+  # Makes the files of a release in dist/release: an archive of each default plugin, the source maps and their hashes. With
+  # --input tag=v0.1.0 it fails when that is not the version of the plugins.
+  tasks."plugins:archives".exec = "bun scripts/make-archives.ts";
+  tasks."plugins:archives".cwd = toString ./.;
+  tasks."plugins:archives".showOutput = true;
+
   # Writes the types that the SDK takes from Host, at the revision of packages/plugin-sdk/host.json.
   tasks."plugins:generate".exec = "bun run --filter @jade/plugin-sdk generate";
   tasks."plugins:generate".cwd = toString ./.;

@@ -65,12 +65,15 @@ export type ServerBundle = {
 export const buildServer = Effect.fn("buildServer")(function* (folder: string) {
 	const forbidden: ForbiddenImport[] = [];
 
+	// Bun gives the files by their real path.
+	const root = realpathSync(folder);
+
 	const result = yield* Effect.promise(() => {
 		return Bun.build({
 			entrypoints: [entryName],
 			format: "esm",
 			naming: "server.js",
-			plugins: [writeEntry(join(folder, "src/server.ts")), findForbidden(folder, forbidden)],
+			plugins: [writeEntry(join(root, "src/server.ts")), findForbidden(root, forbidden)],
 			sourcemap: "external",
 			target: "browser",
 			throw: false,
@@ -100,10 +103,15 @@ export const buildServer = Effect.fn("buildServer")(function* (folder: string) {
 	return bundle;
 });
 
-/** Makes the entry of the bundle. It gives the runner what it calls, so that the plugin only exports its definition. */
+/**
+ * Makes the entry of the bundle. It gives the runner what it calls, so that the plugin only exports its definition.
+ *
+ * The source map holds the text of the entry, so the paths of the machine stay out of it. Two builds of the same sources
+ * then have the same bytes, wherever they are.
+ */
 function writeEntry(plugin: string): BunPlugin {
-	const contents = `import { plugin } from ${JSON.stringify(plugin)};
-import { run } from ${JSON.stringify(runner)};
+	const contents = `import { plugin } from "jade-plugin-entry/plugin";
+import { run } from "jade-plugin-entry/runner";
 
 export const { agents, driver } = run(plugin);
 `;
@@ -112,6 +120,8 @@ export const { agents, driver } = run(plugin);
 		name: "jade-plugin-entry",
 		setup: (build) => {
 			build.onResolve({ filter: /^jade-plugin-entry$/ }, ({ path }) => ({ path, namespace: entryName }));
+			build.onResolve({ filter: /^jade-plugin-entry\/plugin$/ }, () => ({ path: plugin }));
+			build.onResolve({ filter: /^jade-plugin-entry\/runner$/ }, () => ({ path: runner }));
 			build.onLoad({ filter: /.*/, namespace: entryName }, () => ({ contents, loader: "ts" }));
 		},
 	};
@@ -121,10 +131,7 @@ export const { agents, driver } = run(plugin);
  * Finds the imports of modules of Node and Bun. Bun would put a stand-in in the place of some of them for a browser, which
  * fails only when the plugin runs.
  */
-function findForbidden(folder: string, forbidden: ForbiddenImport[]): BunPlugin {
-	// Bun gives the files by their real path.
-	const root = realpathSync(folder);
-
+function findForbidden(root: string, forbidden: ForbiddenImport[]): BunPlugin {
 	return {
 		name: "jade-forbidden-imports",
 		setup: (build) => {

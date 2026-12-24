@@ -35,6 +35,16 @@ test("a build gives one module that exports what the runner calls and imports on
 	expect(await Bun.file(sourceMap).json()).toMatchObject({ version: 3 });
 });
 
+test("the texts in the source map hold no path of the machine", async () => {
+	await write({ "src/server.ts": emptyPlugin });
+
+	const { sourceMap } = await Effect.runPromise(buildServer(folder));
+	const { sourcesContent } = await Bun.file(sourceMap).json();
+
+	expect(sourcesContent.join("\n")).toContain('from "jade-plugin-entry/plugin"');
+	expect(sourcesContent.join("\n")).not.toContain(folder);
+});
+
 test("a stack of the bundle becomes one of the sources, and a place that the map does not know stays", async () => {
 	await write({ "src/server.ts": `${emptyPlugin}\n\nexport const other = 1;\nconsole.error("here");` });
 
