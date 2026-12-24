@@ -11,7 +11,8 @@
 	},
 	"scripts": {
 		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src",
-		"generate": "bun scripts/generate/index.ts"
+		"generate": "bun scripts/generate/index.ts",
+		"runner": "bun scripts/runner.ts"
 	},
 	"devDependencies": {
 		"@bytecodealliance/jco": "catalog:",

@@ -1,4 +1,18 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
+let
+  # The Jade workspace imports this file without the devenv.yaml beside it, so without the profiles of the Nix repository.
+  # What needs them, and what the workspace must not run, applies only in this repository.
+  isRepository = config.devenv.root == toString ./.;
+
+  # A C compiler for wasm32-wasip2, in the layout of the WASI SDK, as in the devenv.nix of Host. It compiles the QuickJS of
+  # jade-runner, which the tests run plugins in.
+  wasiCompiler = pkgs.runCommand "wasi-compiler" { } ''
+    mkdir -p $out/bin $out/share/wasi-sysroot/include
+    ln -s ${lib.getExe' pkgs.llvmPackages.clang-unwrapped "clang"} $out/bin/clang
+    ln -s ${lib.getExe' pkgs.llvmPackages.llvm "llvm-ar"} $out/bin/ar
+    ln -s ${pkgs.pkgsCross.wasi32.wasilibc.dev}/include/wasm32-wasip1 $out/share/wasi-sysroot/include/wasm32-wasip2
+  '';
+in
 {
   # Every check that a commit needs. toString keeps the path of this checkout, so the tasks also run when the Jade
   # workspace imports this file.
@@ -14,13 +28,23 @@
 
   tasks."plugins:test".exec = "bun test";
   tasks."plugins:test".cwd = toString ./.;
+  tasks."plugins:test".after = [ "plugins:runner" ];
 
   # Writes the types that the SDK takes from Host, at the revision of packages/plugin-sdk/host.json.
   tasks."plugins:generate".exec = "bun run --filter @jade/plugin-sdk generate";
   tasks."plugins:generate".cwd = toString ./.;
 
+  # Builds the runner of Host at that revision, for the tests. It does nothing when the runner is there already.
+  tasks."plugins:runner".exec = "bun run --filter @jade/plugin-sdk runner";
+  tasks."plugins:runner".cwd = toString ./.;
+
+  languages.rust = lib.mkIf isRepository { targets = [ "wasm32-wasip2" ]; };
+
+  # The condition is around the whole set, because a variable without a value fails every shell, as in the Jade workspace.
+  env = lib.mkIf isRepository { WASI_SDK = "${wasiCompiler}"; };
+
   # The skill of this repository, only in its checkouts: the Jade workspace imports this file too.
-  pi.skills = lib.mkIf (config.devenv.root == toString ./.) {
+  pi.skills = lib.mkIf isRepository {
     plugins-development = ./skills/plugins-development;
   };
 }

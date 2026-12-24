@@ -21,6 +21,9 @@ jobs:
     name: Check on ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    # .cargo/config.toml sets flags for the linker of the owner's Mac. An empty RUSTFLAGS replaces them (T-0089).
+    env:
+      RUSTFLAGS: ""
     strategy:
       fail-fast: false
       # Pull requests run on Linux only. Pushes to main and manual runs add macOS (D-0079).
@@ -42,6 +45,16 @@ jobs:
 
       - name: Run Lint
         run: devenv tasks run plugins:lint
+
+      # The runner of Host that the tests run plugins in. It changes only with the revision of Host.
+      - name: Cache Runner
+        uses: actions/cache@v4
+        with:
+          path: packages/plugin-sdk/dist/runner
+          key: runner-${{ hashFiles('packages/plugin-sdk/host.json', 'packages/plugin-sdk/scripts/*.ts', 'bun.lock') }}
+
+      - name: Build Runner
+        run: devenv tasks run plugins:runner
 
       - name: Run Tests
         run: devenv tasks run plugins:test
