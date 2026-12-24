@@ -15,8 +15,11 @@ const received = ["ConfigurationOptionValue", "Plan", "PromptContent", "Question
 /** The definitions that a plugin gives to the host, besides the updates of a session. They become types. */
 const given = ["AgentModel", "ConfigurationOptionChoice", "PermissionRequest", "Question", "StopReason"];
 
-/** The updates of a session that the host makes, so a driver does not publish them (`driver.action` in host.wit). */
-const updatesOfTheHost = new Set(["session/permissionRequest", "session/question", "session/snapshot", "session/turn"]);
+/** The kinds of a union that the host makes, so a plugin does not give them. */
+const kindsOfTheHost: Partial<Record<string, string[]>> = {
+	ContentBlock: ["image"],
+	Update: ["session/permissionRequest", "session/question", "session/snapshot", "session/turn"],
+};
 
 /** The members that the host or the SDK fills in, so the author of a plugin does not see them. */
 const filledIn: Partial<Record<string, string[]>> = {
@@ -70,7 +73,7 @@ function readUpdates(schema: ProtocolSchema) {
 
 	if (content.kind !== "union") throw new Error("Update: expected a union");
 
-	return content.variants.filter(({ value }) => value.startsWith("session/") && !updatesOfTheHost.has(value));
+	return content.variants.filter(({ value }) => value.startsWith("session/"));
 }
 
 function read(schema: ProtocolSchema, name: string): Definition {
@@ -78,7 +81,15 @@ function read(schema: ProtocolSchema, name: string): Definition {
 
 	if (node === undefined) throw new Error(`the schema of Host has no ${name}`);
 
-	return { name, description: node.description, content: contentOf(node, name) };
+	return { name, description: node.description, content: withoutKindsOfTheHost(name, contentOf(node, name)) };
+}
+
+function withoutKindsOfTheHost(name: string, content: Content): Content {
+	const kinds = kindsOfTheHost[name];
+
+	if (content.kind !== "union" || kinds === undefined) return content;
+
+	return { ...content, variants: content.variants.filter(({ value }) => !kinds.includes(value)) };
 }
 
 /** Adds the definition `name` and all that it names. */

@@ -17,7 +17,7 @@ const echo = serverWith(() => {
 		const { send } = yield* Session;
 
 		return sessionWith({
-			onPrompt: (content) => send(content.map((block) => (block.type === "text" ? block.text : block.type))),
+			onPrompt: send,
 			onCancel: send("cancel"),
 			onPermissionAnswer: ({ request, option }) => send([request, option]),
 			onQuestionAnswer: ({ question, answer }) => send([question, answer]),
@@ -28,8 +28,11 @@ const echo = serverWith(() => {
 
 const commands: Array<{ command: Command; sent: string }> = [
 	{
-		command: { tag: "prompt", val: '[{"type":"text","text":"hello"},{"type":"image","data":"..."}]' },
-		sent: '["hello","unrecognized"]',
+		command: {
+			tag: "prompt",
+			val: '[{"type":"text","text":"hello"},{"type":"image","mediaType":"image/png","data":"AAAA"},{"type":"file"}]',
+		},
+		sent: '[{"text":"hello","type":"text"},{"data":"AAAA","mediaType":"image/png","type":"image"},{"type":"unrecognized"}]',
 	},
 	{ command: { tag: "cancel" }, sent: '"cancel"' },
 	{ command: { tag: "answer-permission", val: { request: "p", option: "yes" } }, sent: '["p","yes"]' },
