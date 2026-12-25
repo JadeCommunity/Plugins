@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Ayu Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#f8f9fa",
+		"background": "#fcfcfc",
+		"foreground": "#575c61",
+		"card": "#ffffff",
+		"card-foreground": "#575c61",
+		"muted": "#ebeef0",
+		"muted-foreground": "#586373",
+		"tertiary": "#616d7d",
+		"primary": "#9b5e03",
+		"primary-foreground": "#ffffff",
+		"border": "#d5dadf",
+		"positive": "#367b00",
+		"negative": "#c83238",
+		"attention": "#a077c9"
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Tokyo Night Moon",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#1e2030",
+		"background": "#222436",
+		"foreground": "#c8d3f5",
+		"card": "#1e2030",
+		"card-foreground": "#c8d3f5",
+		"muted": "#2f334d",
+		"muted-foreground": "#9da7d5",
+		"tertiary": "#939bc4",
+		"primary": "#82aaff",
+		"primary-foreground": "#1e2030",
+		"border": "#3b4261",
+		"positive": "#c3e88d",
+		"negative": "#ff757f",
+		"attention": "#ffc777"
+	}
+}

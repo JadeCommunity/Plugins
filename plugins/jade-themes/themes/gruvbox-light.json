@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Gruvbox Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#f2e5bc",
+		"background": "#fbf1c7",
+		"foreground": "#3c3836",
+		"card": "#f9f5d7",
+		"card-foreground": "#3c3836",
+		"muted": "#ebdbb2",
+		"muted-foreground": "#5e544c",
+		"tertiary": "#6a5d53",
+		"primary": "#076678",
+		"primary-foreground": "#fbf1c7",
+		"border": "#d5c4a1",
+		"positive": "#666200",
+		"negative": "#9d0006",
+		"attention": "#ab6d01"
+	}
+}

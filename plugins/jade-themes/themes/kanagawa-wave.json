@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Kanagawa Wave",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#16161d",
+		"background": "#1f1f28",
+		"foreground": "#dcd7ba",
+		"card": "#16161d",
+		"card-foreground": "#dcd7ba",
+		"muted": "#2a2a37",
+		"muted-foreground": "#c8c093",
+		"tertiary": "#939289",
+		"primary": "#7e9cd8",
+		"primary-foreground": "#16161d",
+		"border": "#363646",
+		"positive": "#98bb6c",
+		"negative": "#e66a78",
+		"attention": "#ff9e3b"
+	}
+}

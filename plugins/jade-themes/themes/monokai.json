@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Monokai",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#1e1f1c",
+		"background": "#272822",
+		"foreground": "#f8f8f2",
+		"card": "#1e1f1c",
+		"card-foreground": "#f8f8f2",
+		"muted": "#34352f",
+		"muted-foreground": "#c2c2bf",
+		"tertiary": "#9d9d97",
+		"primary": "#66d9ef",
+		"primary-foreground": "#1e1f1c",
+		"border": "#464741",
+		"positive": "#a6e22e",
+		"negative": "#fe6a8f",
+		"attention": "#fd971f"
+	}
+}

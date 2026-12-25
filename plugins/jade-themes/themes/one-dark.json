@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "One Dark",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#21252b",
+		"background": "#282c34",
+		"foreground": "#acb3c0",
+		"card": "#21252b",
+		"card-foreground": "#acb3c0",
+		"muted": "#31363f",
+		"muted-foreground": "#a3aab9",
+		"tertiary": "#979eac",
+		"primary": "#61afef",
+		"primary-foreground": "#21252b",
+		"border": "#3e4451",
+		"positive": "#98c379",
+		"negative": "#f07a83",
+		"attention": "#e5c07b"
+	}
+}

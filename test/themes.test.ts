@@ -70,6 +70,18 @@ test("finds the themes of the default theme plugin", async () => {
 	expect(files).toContain("plugins/jade-themes/themes/jade-light.json");
 });
 
+test("the default theme plugin lists every file in its folder, each with a name of its own", async () => {
+	const folder = "plugins/jade-themes/themes/";
+	const listed = (await themeFiles()).filter((file) => file.startsWith(folder));
+	const present = [...new Bun.Glob(`${folder}*.json`).scanSync(root.pathname)];
+	const names = await Promise.all(
+		listed.map(async (file) => ((await Bun.file(new URL(file, root)).json()) as Theme).name),
+	);
+
+	expect(listed.toSorted()).toEqual(present.toSorted());
+	expect(new Set(names).size).toBe(names.length);
+});
+
 test("every theme holds the contract of schemas/theme.schema.json", async () => {
 	for (const file of await themeFiles()) {
 		const data: unknown = await Bun.file(new URL(file, root)).json();

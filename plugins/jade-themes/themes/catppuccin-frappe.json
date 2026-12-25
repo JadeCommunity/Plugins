@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Catppuccin Frappé",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#292c3c",
+		"background": "#303446",
+		"foreground": "#c6d0f5",
+		"card": "#292c3c",
+		"card-foreground": "#c6d0f5",
+		"muted": "#414559",
+		"muted-foreground": "#b5bfe2",
+		"tertiary": "#aab2d2",
+		"primary": "#cfa2eb",
+		"primary-foreground": "#232634",
+		"border": "#51576d",
+		"positive": "#a6d189",
+		"negative": "#fe9798",
+		"attention": "#e5c890"
+	}
+}

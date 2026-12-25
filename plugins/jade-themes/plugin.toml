@@ -2,4 +2,37 @@ identifier = "jade-themes"
 name = "Jade themes"
 version = "0.4.0"
 host_api_version = "0.5.0"
-themes = ["themes/jade-dark.json", "themes/jade-light.json"]
+themes = [
+	"themes/jade-dark.json",
+	"themes/jade-light.json",
+	"themes/ayu-dark.json",
+	"themes/ayu-light.json",
+	"themes/ayu-mirage.json",
+	"themes/catppuccin-frappe.json",
+	"themes/catppuccin-latte.json",
+	"themes/catppuccin-macchiato.json",
+	"themes/catppuccin-mocha.json",
+	"themes/dracula.json",
+	"themes/everforest-dark.json",
+	"themes/everforest-light.json",
+	"themes/github-dark.json",
+	"themes/github-light.json",
+	"themes/gruvbox-dark.json",
+	"themes/gruvbox-light.json",
+	"themes/kanagawa-dragon.json",
+	"themes/kanagawa-lotus.json",
+	"themes/kanagawa-wave.json",
+	"themes/monokai.json",
+	"themes/nord.json",
+	"themes/one-dark.json",
+	"themes/one-light.json",
+	"themes/rose-pine.json",
+	"themes/rose-pine-dawn.json",
+	"themes/rose-pine-moon.json",
+	"themes/solarized-dark.json",
+	"themes/solarized-light.json",
+	"themes/tokyo-night.json",
+	"themes/tokyo-night-day.json",
+	"themes/tokyo-night-moon.json",
+	"themes/tokyo-night-storm.json",
+]

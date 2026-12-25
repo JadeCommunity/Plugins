@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Nord",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#292e39",
+		"background": "#2e3440",
+		"foreground": "#e2e9f4",
+		"card": "#292e39",
+		"card-foreground": "#e2e9f4",
+		"muted": "#3b4252",
+		"muted-foreground": "#d8dee9",
+		"tertiary": "#a3aec5",
+		"primary": "#88c0d0",
+		"primary-foreground": "#2e3440",
+		"border": "#434c5e",
+		"positive": "#a3be8c",
+		"negative": "#f59199",
+		"attention": "#ebcb8b"
+	}
+}

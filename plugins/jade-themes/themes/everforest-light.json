@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Everforest Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#efebd4",
+		"background": "#fdf6e3",
+		"foreground": "#48555d",
+		"card": "#fffbef",
+		"card-foreground": "#48555d",
+		"muted": "#e6e2cc",
+		"muted-foreground": "#4f5d4e",
+		"tertiary": "#5b6659",
+		"primary": "#006997",
+		"primary-foreground": "#fdf6e3",
+		"border": "#d8d3ba",
+		"positive": "#5b6902",
+		"negative": "#c31925",
+		"attention": "#a67601"
+	}
+}

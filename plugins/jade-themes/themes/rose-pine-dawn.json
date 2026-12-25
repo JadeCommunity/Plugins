@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Rosé Pine Dawn",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#fffaf3",
+		"background": "#faf4ed",
+		"foreground": "#464261",
+		"card": "#fffaf3",
+		"card-foreground": "#464261",
+		"muted": "#f2e9e1",
+		"muted-foreground": "#605c79",
+		"tertiary": "#6c6778",
+		"primary": "#76618e",
+		"primary-foreground": "#fffaf3",
+		"border": "#dfdad9",
+		"positive": "#286983",
+		"negative": "#a05169",
+		"attention": "#bc7804"
+	}
+}

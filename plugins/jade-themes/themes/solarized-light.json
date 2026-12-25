@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Solarized Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#f6efdc",
+		"background": "#fdf6e3",
+		"foreground": "#43585f",
+		"card": "#f6efdc",
+		"card-foreground": "#43585f",
+		"muted": "#eee8d5",
+		"muted-foreground": "#4a5f67",
+		"tertiary": "#5b6868",
+		"primary": "#016aa8",
+		"primary-foreground": "#fdf6e3",
+		"border": "#dcdacb",
+		"positive": "#5e6c00",
+		"negative": "#c9181d",
+		"attention": "#a47c00"
+	}
+}

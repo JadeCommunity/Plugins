@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Kanagawa Dragon",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#0d0c0c",
+		"background": "#181616",
+		"foreground": "#c5c9c5",
+		"card": "#1d1c19",
+		"card-foreground": "#c5c9c5",
+		"muted": "#282727",
+		"muted-foreground": "#a6a69c",
+		"tertiary": "#869086",
+		"primary": "#8ba4b0",
+		"primary-foreground": "#0d0c0c",
+		"border": "#393836",
+		"positive": "#98bb6c",
+		"negative": "#c87872",
+		"attention": "#ff9e3b"
+	}
+}

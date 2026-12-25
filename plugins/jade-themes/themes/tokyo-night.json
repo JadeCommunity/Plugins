@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Tokyo Night",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#16161e",
+		"background": "#1a1b26",
+		"foreground": "#c0caf5",
+		"card": "#16161e",
+		"card-foreground": "#c0caf5",
+		"muted": "#292e42",
+		"muted-foreground": "#a9b1d6",
+		"tertiary": "#8c94bd",
+		"primary": "#7aa2f7",
+		"primary-foreground": "#16161e",
+		"border": "#3b4261",
+		"positive": "#9ece6a",
+		"negative": "#f7768e",
+		"attention": "#e0af68"
+	}
+}

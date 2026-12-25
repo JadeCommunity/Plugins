@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Rosé Pine Moon",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#2a273f",
+		"background": "#232136",
+		"foreground": "#e0def4",
+		"card": "#2a273f",
+		"card-foreground": "#e0def4",
+		"muted": "#393552",
+		"muted-foreground": "#aeaac9",
+		"tertiary": "#a29ebc",
+		"primary": "#c4a7e7",
+		"primary-foreground": "#232136",
+		"border": "#44415a",
+		"positive": "#9ccfd8",
+		"negative": "#f6799c",
+		"attention": "#f6c177"
+	}
+}
