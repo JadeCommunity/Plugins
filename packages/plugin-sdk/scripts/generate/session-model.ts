@@ -7,25 +7,19 @@ type ProtocolSchema = { $defs: Partial<Record<string, SchemaNode>> };
 /** A definition of the session model, ready to be written. */
 type Definition = { name: string; description: string | undefined; content: Content };
 
-type Definitions = Map<string, Definition>;
-
 /** The definitions that the host gives to a plugin. They become schemas, because what crosses is decoded. */
 const received = ["ConfigurationOptionValue", "Plan", "PromptContent", "QuestionAnswer"];
 
 /** The definitions that a plugin gives to the host, besides the updates of a session. They become types. */
 const given = ["AgentModel", "ConfigurationOptionChoice", "PermissionRequest", "Question", "StopReason"];
 
-/** The kinds of a union that the host makes, so a plugin does not give them. */
-const kindsOfTheHost: Partial<Record<string, string[]>> = {
+/** The kinds of a union and the members of a record that the host or the SDK makes, so a plugin does not give them. */
+const leftOut: Partial<Record<string, string[]>> = {
 	ContentBlock: ["image"],
-	Update: ["session/permissionRequest", "session/question", "session/snapshot", "session/turn"],
-};
-
-/** The members that the host or the SDK fills in, so the author of a plugin does not see them. */
-const filledIn: Partial<Record<string, string[]>> = {
 	PermissionRequest: ["answeredBy", "selectedOption", "status"],
 	Question: ["answer", "answeredBy", "status"],
 	SessionDetailsUpdate: ["error", "settlesAfterTurn", "state", "waitingForPerson"],
+	Update: ["session/permissionRequest", "session/question", "session/snapshot", "session/turn"],
 };
 
 const header = `// Generated from the JSON Schema of the host protocol by \`devenv tasks run plugins:generate\`. Do not edit it.
@@ -40,31 +34,27 @@ import { openEnumeration, openUnion } from "../open-union.ts";
 
 /** The module with the types of the session model that a plugin uses, made from the JSON Schema of the host protocol. */
 export function sessionModel(schema: ProtocolSchema): string {
-	const updates = readUpdates(schema);
-	const definitions: Definitions = new Map();
+	const variants = readUpdates(schema);
+	const definitions = new Map<string, Definition>();
 
-	for (const name of [...received, ...given, ...updates.map((update) => update.definition)])
-		collect(schema, name, definitions);
+	for (const name of received) collect(schema, name, definitions);
 
-	const schemas = new Set<string>();
+	const schemas = [...definitions.values()];
 
-	for (const name of received) addAfterDependencies(name, definitions, schemas);
+	for (const name of [...given, ...variants.map(({ definition }) => definition)]) collect(schema, name, definitions);
 
-	const types = [...definitions.keys()].filter((name) => !schemas.has(name)).toSorted();
+	const types = [...definitions.values()]
+		.slice(schemas.length)
+		.toSorted((one, other) => (one.name < other.name ? -1 : 1));
 
 	const update: Definition = {
 		name: "SessionUpdate",
 		description:
 			"What a driver publishes about its session. The member `kind` says what the update is, and the SDK adds the session.",
-		content: { kind: "union", discriminator: "kind", variants: updates },
+		content: { kind: "union", discriminator: "kind", variants },
 	};
 
-	return [
-		header,
-		...[...schemas].map((name) => writeSchema(find(definitions, name))),
-		...types.map((name) => writeType(find(definitions, name))),
-		writeType(update),
-	].join("\n");
+	return [header, ...schemas.map(writeSchema), ...types.map(writeType), writeType(update)].join("\n");
 }
 
 /** The kinds of update that a driver publishes. */
@@ -76,57 +66,32 @@ function readUpdates(schema: ProtocolSchema) {
 	return content.variants.filter(({ value }) => value.startsWith("session/"));
 }
 
+/** Adds the definition `name` after all that it names, because a constant cannot name a later one. */
+function collect(schema: ProtocolSchema, name: string, definitions: Map<string, Definition>): void {
+	if (definitions.has(name)) return;
+
+	const definition = read(schema, name);
+
+	for (const dependency of definitionsIn(definition.content)) collect(schema, dependency, definitions);
+
+	definitions.set(name, definition);
+}
+
+/** Reads a definition without what is left out, and without the session, which every update has and the SDK knows. */
 function read(schema: ProtocolSchema, name: string): Definition {
 	const node = schema.$defs[name];
 
 	if (node === undefined) throw new Error(`the schema of Host has no ${name}`);
 
-	return { name, description: node.description, content: withoutKindsOfTheHost(name, contentOf(node, name)) };
-}
+	const names = leftOut[name] ?? [];
+	const content = contentOf(node, name);
 
-function withoutKindsOfTheHost(name: string, content: Content): Content {
-	const kinds = kindsOfTheHost[name];
+	if (content.kind === "union") content.variants = content.variants.filter(({ value }) => !names.includes(value));
 
-	if (content.kind !== "union" || kinds === undefined) return content;
+	if (content.kind === "record")
+		content.members = content.members.filter((member) => member.name !== "session" && !names.includes(member.name));
 
-	return { ...content, variants: content.variants.filter(({ value }) => !kinds.includes(value)) };
-}
-
-/** Adds the definition `name` and all that it names. */
-function collect(schema: ProtocolSchema, name: string, definitions: Definitions): void {
-	if (definitions.has(name)) return;
-
-	const definition = read(schema, name);
-	const content = withoutFilledIn(definition.content, filledIn[name] ?? []);
-
-	definitions.set(name, { ...definition, content });
-
-	for (const dependency of definitionsIn(content)) collect(schema, dependency, definitions);
-}
-
-/** Leaves out the members `names`, and the session, which every update has and the SDK knows. */
-function withoutFilledIn(content: Content, names: string[]): Content {
-	if (content.kind !== "record") return content;
-
-	return { kind: "record", members: content.members.filter(({ name }) => name !== "session" && !names.includes(name)) };
-}
-
-/** Adds `name` after all that it names, because a constant cannot name a later one. */
-function addAfterDependencies(name: string, definitions: Definitions, names: Set<string>): void {
-	if (names.has(name)) return;
-
-	for (const dependency of definitionsIn(find(definitions, name).content))
-		addAfterDependencies(dependency, definitions, names);
-
-	names.add(name);
-}
-
-function find(definitions: Definitions, name: string): Definition {
-	const found = definitions.get(name);
-
-	if (found === undefined) throw new Error(`no definition of ${name} was collected`);
-
-	return found;
+	return { name, description: node.description, content };
 }
 
 function writeType({ name, description, content }: Definition): string {
