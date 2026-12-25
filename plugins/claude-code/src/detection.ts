@@ -8,7 +8,7 @@ const oldestVersion = { agent: "Claude Code", version: "2.1.332", update: "Updat
 
 /** What the person reads when Claude Code is not signed in. */
 export const signInHint =
-	"Claude Code is not signed in. Sign in on the host with `claude auth login`, then refresh the agents.";
+	"Claude Code is not signed in. Sign in on the host with `claude auth login`, then look for agents again.";
 
 /** Runs `claude`. A run that did not get to its end gives nothing, whatever the reason. */
 const runClaude = Effect.fnUntraced(function* (...parameters: string[]) {

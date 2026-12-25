@@ -37,7 +37,7 @@ const noProviderError = "No API key found";
 
 /** What the person sees then. The text of Pi names `/login` and its documentation, which nobody can open from here. */
 const signInHint =
-	"Pi has no model provider set up. Sign in on the host: run `pi` and use /login, or add a provider to models.json in Pi's configuration folder, then refresh the agents.";
+	"Pi has no model provider set up. Sign in on the host: run `pi` and use /login, or add a provider to models.json in Pi's configuration folder, then look for agents again.";
 
 /** The commands that the person asked nothing of. Without an answer, the usage of the session says less. */
 const commandsOfTheUsage = new Set(["get_messages", "get_session_stats"]);
