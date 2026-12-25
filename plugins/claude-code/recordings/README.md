@@ -20,9 +20,25 @@ steps are those of `Recording` in `@jade/plugin-sdk/test`. What each step expect
 | `resumed-plan.jsonl`            | A session that resumes with a plan of two tasks, and completes the second one.             |
 | `effort.jsonl`                  | The effort that applies, and a change of it. The session has no prompt.                    |
 | `models.jsonl`                  | The run that lists the models with their efforts, and the permission modes.                |
+| `leave-plan-mode.jsonl`         | `ExitPlanMode` with a plan, and the person refuses it. Written by hand.                     |
+| `mcp-tool.jsonl`                | A tool of an MCP server that needs permission, and the person allows it. Written by hand.  |
 
 The two `cancelled-while` sessions, the two plans, `effort.jsonl` and `models.jsonl` are of Claude Code 2.1.339. The others
 are of 2.1.332.
+
+## The two that are written by hand
+
+Claude Code is not installed where T-0186 was done, so `leave-plan-mode.jsonl` and `mcp-tool.jsonl` record no session. Their
+messages have the form of those in `permission-allowed.jsonl` and `permission-refused.jsonl`, with only a few members. The
+rest comes from the documentation:
+
+- The members `plan` and `planFilePath` in the input of `ExitPlanMode` are those that a hook gets
+  ([`ExitPlanMode`](https://code.claude.com/docs/en/hooks#exitplanmode)). That a request for permission has them too is a guess.
+  Without a plan, the request shows the arguments that came.
+- The name of a tool of an MCP server is `mcp__<server>__<tool>`
+  ([Match MCP tools](https://code.claude.com/docs/en/hooks#match-mcp-tools)), and its input is what the server defines.
+
+Replace them with real ones when there is a Claude Code to record.
 
 ## What changed from the ones of Host
 
@@ -43,6 +59,10 @@ Since T-0176 the driver asks for the parts of the context at the end of each tur
 same reason. `test/session/context-usage.test.ts` checks it in the form that the documentation gives
 ([`SDKControlGetContextUsageResponse`](https://code.claude.com/docs/en/agent-sdk/typescript#sdkcontrolgetcontextusageresponse)),
 and `test/session/subagents.test.ts` checks the tool calls of a subagent.
+
+Since T-0186 a request for permission also expects what it approves. The requests to run a command, to write a file and to
+edit one are recorded. Those for a cell of a notebook are only in `test/session/permissions.test.ts`, in the form of
+[`NotebookEditInput`](https://code.claude.com/docs/en/agent-sdk/typescript#notebookedit).
 
 A session asks for its settings with `get_settings` when the person picked no effort. The driver started to do that after
 most sessions were recorded, so only `effort.jsonl` has the answer. No `input` stands for the requests that start a

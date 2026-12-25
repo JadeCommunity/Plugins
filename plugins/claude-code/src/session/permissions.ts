@@ -5,7 +5,7 @@ import { Session } from "@jade/plugin-sdk/server";
 import { Context, Effect, Layer } from "effect";
 
 import { allow, deny } from "../requests.ts";
-import { permissionTitle } from "../tools/description.ts";
+import { permissionOf } from "../tools/permission.ts";
 import { ToolCalls } from "./tool-calls.ts";
 
 const permissionOptions: ReadonlyArray<PermissionOption> = [
@@ -46,7 +46,7 @@ export class Permissions extends Context.Service<
 					yield* session.askPermission({
 						identifier: request,
 						toolCall,
-						title: permissionTitle(name, input),
+						...permissionOf(name, input),
 						options: permissionOptions,
 					});
 

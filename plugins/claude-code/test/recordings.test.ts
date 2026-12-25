@@ -12,7 +12,7 @@ const folder = fileURLToPath(new URL("../recordings/", import.meta.url));
 const names = [...new Bun.Glob("*.jsonl").scanSync(folder)].map((file) => file.slice(0, -".jsonl".length)).sort();
 
 test("every recording plays", () => {
-	expect(names).toHaveLength(15);
+	expect(names).toHaveLength(17);
 });
 
 for (const { place, makeHost } of places) {
