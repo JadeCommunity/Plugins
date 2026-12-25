@@ -246,12 +246,12 @@ export type Action = ActionEmit | ActionWrite | ActionAskPermission | ActionAskQ
  * Publishes an update of the session, as the JSON of `Update`. The
  * update is of a `session/` kind and names the session of the call.
  * The kinds `session/turn`, `session/permissionRequest`,
- * `session/question` and `session/snapshot` are the host's: the
- * other actions and the host make them. So is a block of the type
- * `image`, because the host keeps the bytes. So are the state of the
- * session, whether it settles after its turn, whether it waits for
- * the person and its error, which a `session/details` update leaves
- * out.
+ * `session/question`, `session/queuedPrompt`, `session/queue` and
+ * `session/snapshot` are the host's: the other actions and the host
+ * make them. So is a block of the type `image`, because the host
+ * keeps the bytes. So are the state of the session, whether it
+ * settles after its turn, whether it waits for the person and its
+ * error, which a `session/details` update leaves out.
  */
 export interface ActionEmit {
   tag: 'emit',
