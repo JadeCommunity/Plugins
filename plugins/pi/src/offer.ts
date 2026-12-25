@@ -1,62 +1,58 @@
-import type { MessageOf, PiMessage } from "./messages.ts";
-import type { OfferRun } from "@jade/plugin-sdk/server";
+import type { PiMessage } from "./messages.ts";
+import type { JsonValue, OfferRun } from "@jade/plugin-sdk/server";
 
-import { Effect, Option, Ref, Schema } from "effect";
+import { Listing } from "@jade/plugin-sdk/server";
+import { Clock, Effect, Option } from "effect";
 
-import { AvailableModels, State } from "./messages.ts";
-import { agentModel } from "./models.ts";
+import { walkModels } from "./model-walk.ts";
 
-const readState = Schema.decodeUnknownOption(State);
-
-const readModels = Schema.decodeUnknownOption(AvailableModels);
+/** How long the walk through the models can take, in milliseconds. It takes 1 s for 500 models. */
+const patience = 10_000;
 
 /**
- * Lists the models of Pi before any session exists, with the thinking level that a session of each one gets when the
- * person picks none.
+ * Lists the models of Pi before any session exists, with the thinking levels of each one and the level that a session
+ * gets when the person picks none.
  *
- * It asks for the state first, so that the default level is known when the models come. `--no-session` keeps Pi from
- * writing the file of a session.
+ * `--no-session` keeps Pi from writing the file of a session.
  */
 export const offer = Effect.fnUntraced(function* () {
-	const defaultLevel = yield* Ref.make(Option.none<string>());
+	const clock = yield* Clock.Clock;
+	const end = clock.currentTimeMillisUnsafe() + patience;
+	const walk = walkModels(() => clock.currentTimeMillisUnsafe() > end);
+
+	let answers: unknown[] = [];
+	let sent = commandsIn(walk.next([]));
 
 	const onMessage = Effect.fnUntraced(function* (message: PiMessage) {
-		if (message.type !== "response" || !message.success) return Option.none();
+		if (message.type !== "response") return Option.none();
 
-		if (message.command === "get_state") {
-			yield* Ref.set(defaultLevel, defaultLevelIn(message.data));
+		answers.push(message.data);
 
-			return Option.none();
-		}
+		if (answers.length < sent.length) return Option.none();
 
-		if (message.command !== "get_available_models") return Option.none();
+		const step = walk.next(answers);
 
-		const level = Option.getOrUndefined(yield* Ref.get(defaultLevel));
+		if (step.done) return Option.some({ models: step.value });
 
-		return Option.map(readModels(message.data), ({ models }) => {
-			return { models: models.map((model) => agentModel(model, level)) };
-		});
+		answers = [];
+		sent = step.value;
+
+		const listing = yield* Listing;
+
+		yield* Effect.forEach(sent, listing.send, { discard: true });
+
+		return Option.none();
 	});
 
 	const run: OfferRun<PiMessage> = {
 		arguments: ["--mode", "rpc", "--no-session"],
-		messages: [
-			{ id: "jade-state", type: "get_state" },
-			{ id: "jade-1", type: "get_available_models" },
-		],
+		messages: sent,
 		onMessage,
 	};
 
 	return run;
 });
 
-/**
- * The person's default thinking level, in the state of a run that started without `--thinking`. Pi starts a model that
- * does not reason at `off` whatever the default, so the level of such a model says nothing.
- */
-function defaultLevelIn(data: MessageOf<"response">["data"]): Option.Option<string> {
-	return readState(data).pipe(
-		Option.filter(({ model }) => model?.reasoning === true),
-		Option.flatMap(({ thinkingLevel }) => Option.fromNullOr(thinkingLevel ?? null)),
-	);
+function commandsIn(step: IteratorResult<ReadonlyArray<JsonValue>>): ReadonlyArray<JsonValue> {
+	return step.done ? [] : step.value;
 }

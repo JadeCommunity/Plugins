@@ -15,12 +15,6 @@ export const Model = Schema.Struct({
 
 	/** What a message for the model can hold. */
 	input: Schema.optionalKey(Schema.Array(openEnumeration(["text", "image"]))),
-
-	/** Whether the model reasons, so that it has thinking levels beyond `off`. */
-	reasoning: Schema.optionalKey(Schema.Boolean),
-
-	/** What Pi sends the provider for each thinking level. Null hides the level. */
-	thinkingLevelMap: Schema.optionalKey(Schema.Record(Schema.String, Schema.NullOr(Schema.String))),
 });
 
 export type Model = typeof Model.Type;

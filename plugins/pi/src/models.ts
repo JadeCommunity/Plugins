@@ -3,23 +3,12 @@ import type { AgentModel, ConfigurationOptionChoice } from "@jade/plugin-sdk/con
 
 import { imagesOf } from "./images.ts";
 
-/** Every thinking level of Pi, in its order. */
-const thinkingLevels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
-
-/** The levels that a model has only when its map gives them a value. */
-const levelsWithValue = new Set(["xhigh", "max"]);
-
-/** A model as the list of agents shows it. Its default effort is the default level of the person, when it has that. */
-export function agentModel(model: Model, defaultLevel: string | undefined): AgentModel {
-	const levels = levelsOf(model);
-
+/** A model as the list of agents shows it, with its thinking levels and the one that a new session starts on. */
+export function agentModel(model: Model, levels: ReadonlyArray<string> = [], start?: string): AgentModel {
 	// A model with one level offers no choice, as in the options of a session.
 	if (levels.length < 2) return modelChoice(model);
 
-	const efforts = levels.map(levelChoice);
-	const defaultEffort = efforts.find((effort) => effort.value === defaultLevel)?.value;
-
-	return { ...modelChoice(model), efforts, defaultEffort };
+	return { ...modelChoice(model), efforts: levels.map(levelChoice), defaultEffort: start };
 }
 
 export function modelChoice(model: Model): ConfigurationOptionChoice {
@@ -47,15 +36,4 @@ export function splitValue(value: string): Pick<Model, "id" | "provider"> | unde
 	if (slash === -1) return undefined;
 
 	return { provider: value.slice(0, slash), id: value.slice(slash + 1) };
-}
-
-/** The thinking levels that Pi offers for a model, worked out as `getSupportedThinkingLevels` of Pi 1.8.0 does. */
-function levelsOf(model: Model): string[] {
-	if (model.reasoning !== true) return ["off"];
-
-	return thinkingLevels.filter((level) => {
-		const value = model.thinkingLevelMap?.[level];
-
-		return value === undefined ? !levelsWithValue.has(level) : value !== null;
-	});
 }
