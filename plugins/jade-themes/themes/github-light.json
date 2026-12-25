@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "GitHub Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#f6f8fa",
+		"background": "#ffffff",
+		"foreground": "#1f2328",
+		"card": "#f6f8fa",
+		"card-foreground": "#1f2328",
+		"muted": "#e6eaef",
+		"muted-foreground": "#57616c",
+		"tertiary": "#616a76",
+		"primary": "#0165d6",
+		"primary-foreground": "#ffffff",
+		"border": "#d1d9e0",
+		"positive": "#117a32",
+		"negative": "#cd1f2c",
+		"attention": "#9a6700"
+	}
+}

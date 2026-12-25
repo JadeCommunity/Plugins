@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Gruvbox Dark",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#1d2021",
+		"background": "#282828",
+		"foreground": "#ebdbb2",
+		"card": "#1d2021",
+		"card-foreground": "#ebdbb2",
+		"muted": "#3c3836",
+		"muted-foreground": "#bdae93",
+		"tertiary": "#afa08b",
+		"primary": "#87a99c",
+		"primary-foreground": "#1d2021",
+		"border": "#504945",
+		"positive": "#b8bb26",
+		"negative": "#fe7a66",
+		"attention": "#fabd2f"
+	}
+}

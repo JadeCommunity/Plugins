@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Catppuccin Mocha",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#181825",
+		"background": "#1e1e2e",
+		"foreground": "#cdd6f4",
+		"card": "#181825",
+		"card-foreground": "#cdd6f4",
+		"muted": "#313244",
+		"muted-foreground": "#bac2de",
+		"tertiary": "#949ab3",
+		"primary": "#cba6f7",
+		"primary-foreground": "#11111b",
+		"border": "#45475a",
+		"positive": "#a6e3a1",
+		"negative": "#f38ba8",
+		"attention": "#f9e2af"
+	}
+}

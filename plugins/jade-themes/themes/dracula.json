@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Dracula",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#21222c",
+		"background": "#282a36",
+		"foreground": "#f8f8f2",
+		"card": "#21222c",
+		"card-foreground": "#f8f8f2",
+		"muted": "#343746",
+		"muted-foreground": "#adb5cb",
+		"tertiary": "#8d9fd4",
+		"primary": "#bd93f9",
+		"primary-foreground": "#21222c",
+		"border": "#44475a",
+		"positive": "#50fa7b",
+		"negative": "#ff7570",
+		"attention": "#ffb86c"
+	}
+}

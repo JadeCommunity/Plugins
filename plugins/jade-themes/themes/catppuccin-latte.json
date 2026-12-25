@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Catppuccin Latte",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#e6e9ef",
+		"background": "#eff1f5",
+		"foreground": "#4c4f69",
+		"card": "#e6e9ef",
+		"card-foreground": "#4c4f69",
+		"muted": "#dce0e8",
+		"muted-foreground": "#53566e",
+		"tertiary": "#5d6076",
+		"primary": "#802ce4",
+		"primary-foreground": "#eff1f5",
+		"border": "#ccd0da",
+		"positive": "#1c7101",
+		"negative": "#c30333",
+		"attention": "#b16d04"
+	}
+}

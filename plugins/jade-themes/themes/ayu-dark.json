@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Ayu Dark",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#0d1017",
+		"background": "#10141c",
+		"foreground": "#bfbdb6",
+		"card": "#141821",
+		"card-foreground": "#bfbdb6",
+		"muted": "#1c212b",
+		"muted-foreground": "#8993a9",
+		"tertiary": "#7e889e",
+		"primary": "#e6b450",
+		"primary-foreground": "#0d1017",
+		"border": "#262d3a",
+		"positive": "#70bf56",
+		"negative": "#f26d78",
+		"attention": "#d2a6ff"
+	}
+}

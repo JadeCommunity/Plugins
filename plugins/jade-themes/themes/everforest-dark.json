@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Everforest Dark",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#232a2e",
+		"background": "#2d353b",
+		"foreground": "#d3c6aa",
+		"card": "#232a2e",
+		"card-foreground": "#d3c6aa",
+		"muted": "#343f44",
+		"muted-foreground": "#abb7ae",
+		"tertiary": "#9daba1",
+		"primary": "#7fbbb3",
+		"primary-foreground": "#232a2e",
+		"border": "#475258",
+		"positive": "#a7c080",
+		"negative": "#f38a8b",
+		"attention": "#dbbc7f"
+	}
+}

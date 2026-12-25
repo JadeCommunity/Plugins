@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Kanagawa Lotus",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#e5ddb0",
+		"background": "#f2ecbc",
+		"foreground": "#494959",
+		"card": "#e5ddb0",
+		"card-foreground": "#494959",
+		"muted": "#dcd5ac",
+		"muted-foreground": "#545145",
+		"tertiary": "#5c5b52",
+		"primary": "#3f5a8b",
+		"primary-foreground": "#f2ecbc",
+		"border": "#c4bd93",
+		"positive": "#4a6228",
+		"negative": "#ac233d",
+		"attention": "#b35f00"
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Tokyo Night Day",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#d0d5e3",
+		"background": "#e1e2e7",
+		"foreground": "#193d9a",
+		"card": "#d0d5e3",
+		"card-foreground": "#193d9a",
+		"muted": "#c4c8da",
+		"muted-foreground": "#394782",
+		"tertiary": "#4b527a",
+		"primary": "#0151af",
+		"primary-foreground": "#e1e2e7",
+		"border": "#a8aecb",
+		"positive": "#405c20",
+		"negative": "#a31f27",
+		"attention": "#ac5900"
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Solarized Dark",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#00212b",
+		"background": "#002b36",
+		"foreground": "#a0afaf",
+		"card": "#00212b",
+		"card-foreground": "#a0afaf",
+		"muted": "#073642",
+		"muted-foreground": "#96a7a9",
+		"tertiary": "#859ca3",
+		"primary": "#3f9fe8",
+		"primary-foreground": "#002b36",
+		"border": "#1b444f",
+		"positive": "#8da218",
+		"negative": "#fe685d",
+		"attention": "#b58900"
+	}
+}

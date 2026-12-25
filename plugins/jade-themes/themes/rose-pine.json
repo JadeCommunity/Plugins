@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Rosé Pine",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#1f1d2e",
+		"background": "#191724",
+		"foreground": "#e0def4",
+		"card": "#1f1d2e",
+		"card-foreground": "#e0def4",
+		"muted": "#26233a",
+		"muted-foreground": "#9d99b8",
+		"tertiary": "#928eab",
+		"primary": "#c4a7e7",
+		"primary-foreground": "#191724",
+		"border": "#403d52",
+		"positive": "#9ccfd8",
+		"negative": "#eb6f92",
+		"attention": "#f6c177"
+	}
+}

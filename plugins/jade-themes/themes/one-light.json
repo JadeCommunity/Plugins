@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "One Light",
+	"kind": "light",
+	"colors": {
+		"sidebar": "#eaeaeb",
+		"background": "#fafafa",
+		"foreground": "#383a42",
+		"card": "#ffffff",
+		"card-foreground": "#383a42",
+		"muted": "#dbdbdc",
+		"muted-foreground": "#535661",
+		"tertiary": "#5f6065",
+		"primary": "#2458cf",
+		"primary-foreground": "#ffffff",
+		"border": "#cfcfd1",
+		"positive": "#196f1d",
+		"negative": "#b72a23",
+		"attention": "#a77201"
+	}
+}

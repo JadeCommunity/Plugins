@@ -1,0 +1,21 @@
+{
+	"$schema": "../../../schemas/theme.schema.json",
+	"name": "Tokyo Night Storm",
+	"kind": "dark",
+	"colors": {
+		"sidebar": "#1f2335",
+		"background": "#24283b",
+		"foreground": "#c0caf5",
+		"card": "#1f2335",
+		"card-foreground": "#c0caf5",
+		"muted": "#323850",
+		"muted-foreground": "#a9b1d6",
+		"tertiary": "#98a0ca",
+		"primary": "#7aa2f7",
+		"primary-foreground": "#1f2335",
+		"border": "#3b4261",
+		"positive": "#9ece6a",
+		"negative": "#fa7990",
+		"attention": "#e0af68"
+	}
+}
