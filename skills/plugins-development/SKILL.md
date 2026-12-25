@@ -47,12 +47,12 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 
 Read `node_modules/effect/AGENTS.md` first, as the `AGENTS.md` of this repository says. This is what a plugin adds to it:
 
-- A part of a session that keeps state, or that writes to the agent or to the host, is a service in `src/session/` with its layer, such as `ContextUsage`. The layers of the parts make one layer for each session, and the services end with it. What a session starts with, such as its folder, is a service too.
+- A part of a session that keeps state, or that writes to the agent or to the host, is a service in `src/session/` with its layer, such as `ContextUsage`. `partsOf` in `src/session/index.ts` puts the layers together, and `withParts` of the SDK makes them once for each session and ends them with it. A layer that needs something of the start of the session is a function of it.
 - A function that only computes stays a function. It takes values and gives a value, and a test calls it without a layer.
+- State by identifier is a `Map` inside the layer, and one value is a `Ref`. `HashMap` added 18 KB to a `server.js`, so look at the size of the bundle when you use a module of Effect that no plugin uses yet.
 - An error that somebody can handle is a `Schema.TaggedError`. A mistake of the plugin is a defect, which fails the call of the host.
-- Decode what crosses a boundary with a `Schema`: a line of an agent, the input of a tool, the output of a program, a message between the two sides. Make the decoder once, in the module, because making it costs more than a line.
+- Decode what crosses a boundary with a `Schema`: a line of an agent, the input of a tool, the output of a program, a message between the two sides. The schema is a constant of the module, because making one takes longer than decoding with it. `whenFits`, `itemsThatFit` and `textsOf` of the SDK read what an agent does not promise.
 - Name functions with `Effect.fnUntraced`. The runner has no tracer, so the span of `Effect.fn` goes nowhere, and a line of streamed text passes through several functions. `Effect.fn` is for the scripts and the build.
-- Look at the size of `server.js` when you use a module of Effect that no plugin uses yet. `HashMap` alone added 18 KB, so state by identifier is a `Map` inside a service.
 - The packages `@effect/platform-*` need Node, Bun or a browser, and none of them is there in the runner. `@effect/vitest` is not here either: the tests run with `bun test` and `Effect.runPromise`.
 
 ## TypeScript
