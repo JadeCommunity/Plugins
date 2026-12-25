@@ -1,88 +1,85 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { Effect } from "effect";
+import { build } from "tsdown";
 
-import { buildServer, BundleFailed, ImportsForbidden, readableStack } from "../../src/build/index.ts";
+import { readableStack, serverConfiguration } from "../../src/build/index.ts";
+
+const emptyPlugin = "export const plugin = { agents: new Map() };";
 
 let folder = "";
 
 beforeEach(async () => {
-	folder = await mkdtemp(join(tmpdir(), "jade-build-"));
+	// Rolldown gives the files by their real path, and the temporary folder of macOS is behind a link.
+	folder = await realpath(await mkdtemp(join(tmpdir(), "jade-build-")));
 });
 
 afterEach(async () => {
 	await rm(folder, { recursive: true });
 });
 
-function write(files: Record<string, string>) {
-	return Promise.all(Object.entries(files).map(([path, text]) => Bun.write(join(folder, path), text)));
+/** Builds a plugin with the files `sources`, and gives what the build wrote. */
+async function buildWith(sources: Record<string, string>, plugin = folder) {
+	await Promise.all(Object.entries(sources).map(([path, text]) => Bun.write(join(plugin, "src", path), text)));
+	await build({ ...serverConfiguration(), config: false, cwd: plugin, logLevel: "silent" });
+
+	const read = (file: string) => Bun.file(join(plugin, "dist", file)).text();
+
+	return { server: await read("server.js"), sourceMap: await read("server.js.map") };
 }
 
-const failure = () => Effect.runPromise(Effect.flip(buildServer(folder)));
-
 test("a build gives one module that exports what the runner calls and imports only the host", async () => {
-	await write({ "src/server.ts": 'export { plugin } from "./plugin.ts";', "src/plugin.ts": emptyPlugin });
+	const { server } = await buildWith({
+		"server.ts": 'export { plugin } from "./plugin.ts"; globalThis.later = () => import("./later.ts");',
+		"plugin.ts": emptyPlugin,
+		"later.ts": "export const later = 1;",
+	});
 
-	const { server, sourceMap } = await Effect.runPromise(buildServer(folder));
-	const { exports, imports } = new Bun.Transpiler({ loader: "js" }).scan(await Bun.file(server).text());
+	const { exports, imports } = new Bun.Transpiler({ loader: "js" }).scan(server);
 
 	expect(exports.toSorted()).toEqual(["agents", "driver"]);
 	expect(imports).toEqual([{ kind: "import-statement", path: "jade:host/programs" }]);
-	expect(await Bun.file(sourceMap).json()).toMatchObject({ version: 3 });
 });
 
-test("the texts in the source map hold no path of the machine", async () => {
-	await write({ "src/server.ts": emptyPlugin });
+test("two builds in different folders have the same bytes, and the texts in the source map hold no path", async () => {
+	const first = await buildWith({ "server.ts": emptyPlugin }, join(folder, "first"));
+	const second = await buildWith({ "server.ts": emptyPlugin }, join(folder, "other"));
 
-	const { sourceMap } = await Effect.runPromise(buildServer(folder));
-	const { sourcesContent } = await Bun.file(sourceMap).json();
-
-	expect(sourcesContent.join("\n")).toContain('from "jade-plugin-entry/plugin"');
-	expect(sourcesContent.join("\n")).not.toContain(folder);
+	expect(second).toEqual(first);
+	expect(JSON.parse(first.sourceMap).sourcesContent.join("\n")).not.toContain(folder);
 });
 
 test("a stack of the bundle becomes one of the sources, and a place that the map does not know stays", async () => {
-	await write({ "src/server.ts": `${emptyPlugin}\n\nexport const other = 1;\nconsole.error("here");` });
+	const { server, sourceMap } = await buildWith({
+		"server.ts": `${emptyPlugin}\n\nexport const other = 1;\nconsole.error("here");`,
+	});
 
-	const { server, sourceMap } = await Effect.runPromise(buildServer(folder));
-	const lines = (await Bun.file(server).text()).split("\n");
-	const line = lines.findIndex((text) => text.includes('console.error("here")')) + 1;
-	const stack = readableStack(`at start (server.js:${line}:1)\nat next (native)`, await Bun.file(sourceMap).text());
+	const line = server.split("\n").findIndex((text) => text.includes('console.error("here")')) + 1;
+	const stack = readableStack(`at start (server.js:${line}:1)\nat next (native)`, sourceMap);
 
 	expect(stack).toMatch(/^at start \(.*src\/server\.ts:4:1\)\nat next \(native\)$/);
 });
 
 test("a plugin that imports a module of Node does not build, and the error names the module and the file", async () => {
-	await write({
-		"src/server.ts": `import { files } from "./files.ts"; ${emptyPlugin} globalThis.files = files;`,
-		"src/files.ts":
+	const building = buildWith({
+		"server.ts": `import { files } from "./files.ts"; ${emptyPlugin} globalThis.files = files;`,
+		"files.ts":
 			'import { readFileSync } from "node:fs"; import path from "path"; export const files = [readFileSync, path];',
 	});
 
-	const error = await failure();
-
-	expect(error).toBeInstanceOf(ImportsForbidden);
-	expect(error.message).toContain("- src/files.ts imports node:fs\n- src/files.ts imports path");
+	await expect(building).rejects.toThrow("- src/files.ts imports node:fs\n- src/files.ts imports path");
 	expect(existsSync(join(folder, "dist"))).toBe(false);
 });
 
-test("an import that only runs later is found too", async () => {
-	await write({ "src/server.ts": `${emptyPlugin} globalThis.later = () => import("bun:sqlite");` });
+test.each(['() => import("bun:sqlite")', 'require("bun:sqlite")'])("the import in %s is found too", async (code) => {
+	const building = buildWith({ "server.ts": `${emptyPlugin} globalThis.later = ${code};` });
 
-	expect(await failure()).toMatchObject({ imports: [{ module: "bun:sqlite", importer: "src/server.ts" }] });
+	await expect(building).rejects.toThrow("- src/server.ts imports bun:sqlite");
 });
 
 test("a module without the export plugin does not build, and the error says what is missing", async () => {
-	await write({ "src/server.ts": "export const other = 1;" });
-
-	const error = await failure();
-
-	expect(error).toBeInstanceOf(BundleFailed);
-	expect(error.message).toContain('"plugin"');
+	await expect(buildWith({ "server.ts": "export const other = 1;" })).rejects.toThrow('"plugin" is not exported by');
 });
-
-const emptyPlugin = "export const plugin = { agents: new Map() };";

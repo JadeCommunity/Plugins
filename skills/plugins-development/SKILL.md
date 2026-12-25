@@ -58,4 +58,4 @@ Read `node_modules/effect/AGENTS.md` first, as the `AGENTS.md` of this repositor
 ## TypeScript
 
 - The code of a plugin reads as its own logic. It holds no name or tag of `wit/host.wit`: what is missing goes into the SDK.
-- Bundle with `buildServer` of the SDK, which `devenv tasks run plugins:build` runs for every plugin.
+- A plugin has a `tsdown.config.ts` with the configuration of the SDK, and `devenv tasks run plugins:build` builds every one. The tests build what they run in the runner by themselves.

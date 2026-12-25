@@ -3,6 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"build": "tsdown",
 		"check": "tsc --noEmit --project src && tsc --noEmit"
 	},
 	"dependencies": {
@@ -12,6 +13,7 @@
 	"devDependencies": {
 		"@total-typescript/tsconfig": "catalog:",
 		"@types/bun": "catalog:",
+		"tsdown": "catalog:",
 		"typescript": "catalog:"
 	}
 }

@@ -15,6 +15,9 @@
 		"generate": "bun scripts/generate/index.ts",
 		"runner": "bun scripts/runner.ts"
 	},
+	"dependencies": {
+		"tsdown": "catalog:"
+	},
 	"devDependencies": {
 		"@bytecodealliance/jco": "catalog:",
 		"@total-typescript/tsconfig": "catalog:",

@@ -3,7 +3,6 @@ import type { DefaultPlugin } from "./plugins.ts";
 import { $ } from "bun";
 import { copyFile, mkdir, rm } from "node:fs/promises";
 
-import { buildServer } from "@jade/plugin-sdk/build";
 import { Effect } from "effect";
 
 import { readPlugins } from "./plugins.ts";
@@ -13,7 +12,7 @@ const hashes = "SHA256SUMS";
 
 /**
  * Makes the files of a release in the folder `output`, and gives their version and their hashes: `<plugin>.tar` for each
- * default plugin, `<plugin>.server.js.map` for each one with code, and `SHA256SUMS`.
+ * default plugin, `<plugin>.server.js.map` for each one with code, and `SHA256SUMS`. It takes the code from the last build.
  *
  * The same sources give the same bytes on every machine. An archive has its files in order and without the time, the owner
  * and the permissions of the machine, and it is not compressed, because compressors differ between processors.
@@ -35,17 +34,13 @@ export const makeArchives = Effect.fn("makeArchives")(function* (output: string)
 	return { version, hashes: lines.join("") };
 });
 
-/** Builds a plugin, and gives the names of the files that it has in a release. */
+/** Makes the files that a plugin has in a release, and gives their names. */
 const archive = Effect.fnUntraced(function* (plugin: DefaultPlugin, output: string) {
 	const { folder, identifier, files } = plugin;
 	const name = `${identifier}.tar`;
 	const sourceMap = `${identifier}.server.js.map`;
 
-	if (plugin.hasServer) {
-		const bundle = yield* buildServer(folder);
-
-		yield* Effect.promise(() => copyFile(bundle.sourceMap, `${output}/${sourceMap}`));
-	}
+	if (plugin.hasServer) yield* Effect.promise(() => copyFile(`${folder}dist/server.js.map`, `${output}/${sourceMap}`));
 
 	const sameEverywhere = [
 		"--format=ustar",

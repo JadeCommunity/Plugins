@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
-import { buildServer } from "@jade/plugin-sdk/build";
 import { Recording, TestHost } from "@jade/plugin-sdk/test";
 import { Effect } from "effect";
 
@@ -9,13 +8,12 @@ import { plugin } from "../src/server.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const folder = `${root}recordings/`;
-const bundle = await Effect.runPromise(buildServer(root));
 
 const names = [...new Bun.Glob("*.jsonl").scanSync(folder)].map((file) => file.replace(".jsonl", "")).toSorted();
 
 const hosts = {
 	Bun: () => Effect.succeed(TestHost.inBun(plugin)),
-	"the runner": () => TestHost.inRunner(bundle),
+	"the runner": () => TestHost.inRunner(root),
 };
 
 /** Plays a recording through the plugin. */

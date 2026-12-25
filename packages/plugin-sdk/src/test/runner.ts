@@ -1,11 +1,12 @@
-import type { ServerBundle } from "../build/index.ts";
 import type { HostPrograms } from "../server/programs.ts";
 import type { Server } from "../server/serve.ts";
 
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Data, Effect, Predicate, Schema } from "effect";
+import { build } from "tsdown";
 
 import { readableStack } from "../build/readable-stack.ts";
 import { wasi } from "./wasi.ts";
@@ -51,12 +52,19 @@ const folder = fileURLToPath(new URL("../../dist/runner/", import.meta.url));
 /** The compiled parts of the runner. Compiling takes most of the time of a first instance, and the parts hold no state. */
 const modules = new Map<string, WebAssembly.Module>();
 
-/** Loads a `server.js` into a new instance of the runner. */
-export const loadInRunner = Effect.fnUntraced(function* (bundle: ServerBundle, host: RunnerHost) {
+/** The bundles of the plugins, by their folders. Each one is built once for all the tests of a process. */
+const bundles = new Map<string, Promise<Bundle>>();
+
+type Bundle = { readonly source: string; readonly sourceMap: string };
+
+/** Bundles the plugin in `plugin` with its `tsdown.config.ts`, and loads it into a new instance of the runner. */
+export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: RunnerHost) {
 	const { instantiate } = yield* loadRunner();
-	const read = (path: string) => Effect.promise(() => Bun.file(path).text());
-	const source = yield* read(bundle.server);
-	const sourceMap = yield* read(bundle.sourceMap);
+	const bundle = bundles.get(plugin) ?? bundleOf(plugin);
+
+	bundles.set(plugin, bundle);
+
+	const { source, sourceMap } = yield* Effect.promise(() => bundle);
 
 	let failure: Failure | undefined;
 
@@ -102,6 +110,14 @@ export const loadInRunner = Effect.fnUntraced(function* (bundle: ServerBundle, h
 
 	return server;
 });
+
+async function bundleOf(plugin: string): Promise<Bundle> {
+	await build({ cwd: plugin, logLevel: "error" });
+
+	const read = (file: string) => Bun.file(join(plugin, "dist", file)).text();
+
+	return { source: await read("server.js"), sourceMap: await read("server.js.map") };
+}
 
 function load(instance: Instance, source: string, sourceMap: string): void {
 	try {

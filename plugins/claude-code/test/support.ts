@@ -4,19 +4,17 @@ import type { HostAction, PluginFailed, TestHostOptions } from "@jade/plugin-sdk
 import { test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
-import { buildServer } from "@jade/plugin-sdk/build";
 import { TestHost } from "@jade/plugin-sdk/test";
 import { Effect } from "effect";
 
 import { plugin } from "../src/server.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const bundle = await Effect.runPromise(buildServer(root));
 
 /** Where the tests run the plugin: its sources in Bun, and its `server.js` in the runner of the host. */
 export const places = [
 	{ place: "Bun", makeHost: (options?: TestHostOptions) => Effect.succeed(TestHost.inBun(plugin, options)) },
-	{ place: "the runner", makeHost: (options?: TestHostOptions) => TestHost.inRunner(bundle, options) },
+	{ place: "the runner", makeHost: (options?: TestHostOptions) => TestHost.inRunner(root, options) },
 ];
 
 /** Defines a test that runs with a new host in each place. */
