@@ -39,6 +39,11 @@ Claude Code is not installed where that was written. The form of the message is 
 SDK ([Send a follow-up with an image](https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode)), and
 `test/session/turn.test.ts` checks it.
 
+Since T-0176 the driver asks for the parts of the context at the end of each turn. No recording has the answer, for the
+same reason. `test/session/context-usage.test.ts` checks it in the form that the documentation gives
+([`SDKControlGetContextUsageResponse`](https://code.claude.com/docs/en/agent-sdk/typescript#sdkcontrolgetcontextusageresponse)),
+and `test/session/subagents.test.ts` checks the tool calls of a subagent.
+
 A session asks for its settings with `get_settings` when the person picked no effort. The driver started to do that after
 most sessions were recorded, so only `effort.jsonl` has the answer. No `input` stands for the requests that start a
 session, because the ones of Host do not have them either.

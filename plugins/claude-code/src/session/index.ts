@@ -3,7 +3,9 @@ import type { AgentSession, SessionStart, SettingValues } from "@jade/plugin-sdk
 
 import { Effect } from "effect";
 
+import { contextRequest } from "../requests.ts";
 import { makeConfiguration } from "./configuration.ts";
+import { ContextUsage } from "./context-usage.ts";
 import { makeConversation } from "./conversation.ts";
 import { makeDetails } from "./details.ts";
 import { launchOf } from "./launch.ts";
@@ -27,7 +29,8 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (start:
 	const conversation = yield* makeConversation(toolCalls);
 	const permissions = yield* makePermissions(toolCalls);
 	const questions = yield* makeQuestions;
-	const turn = yield* makeTurn({ requests, toolCalls, conversation, permissions, questions });
+	const contextUsage = yield* ContextUsage.pipe(Effect.provide(ContextUsage.layer));
+	const turn = yield* makeTurn({ requests, toolCalls, conversation, contextUsage, permissions, questions });
 
 	/** Claude Code asks whether it may use a tool. The tool that asks questions becomes those questions. */
 	const onRequest = Effect.fnUntraced(function* ({ request_id: identifier, request }: MessageOf<"control_request">) {
@@ -37,6 +40,11 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (start:
 
 		if (!isQuestion) yield* permissions.ask(identifier, request);
 	});
+
+	/** The answer to a request of the driver. */
+	const onAnswer = ({ response }: MessageOf<"control_response">) => {
+		return response.request_id === contextRequest ? contextUsage.onAnswer(response) : configuration.onAnswer(response);
+	};
 
 	/**
 	 * What a subagent does shows as tool calls inside the one that started it. The session model has no place for what it
@@ -77,7 +85,7 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (start:
 
 		onMessage: Effect.fnUntraced(function* (message) {
 			// The answer to a request of the driver belongs to no turn, so a cancelled one does not hold it back.
-			if (message.type === "control_response") return yield* configuration.onAnswer(message.response);
+			if (message.type === "control_response") return yield* onAnswer(message);
 
 			if (yield* turn.discards(message)) return;
 
