@@ -1,4 +1,5 @@
 import type { ClaudeMessage, MessageOf } from "../messages.ts";
+import type { ContextUsage } from "./context-usage.ts";
 import type { Conversation } from "./conversation.ts";
 import type { Permissions } from "./permissions.ts";
 import type { Questions } from "./questions.ts";
@@ -17,13 +18,14 @@ type Parts = {
 	readonly requests: Requests;
 	readonly toolCalls: ToolCalls;
 	readonly conversation: Conversation;
+	readonly contextUsage: ContextUsage["Service"];
 	readonly permissions: Permissions;
 	readonly questions: Questions;
 };
 
 /** Makes the turn of a session. The host starts it when it sends a prompt, and the driver ends it. */
 export const makeTurn = Effect.fnUntraced(function* (parts: Parts) {
-	const { requests, toolCalls, conversation, permissions, questions } = parts;
+	const { requests, toolCalls, conversation, contextUsage, permissions, questions } = parts;
 	const session = yield* Session;
 	const running = yield* Ref.make(false);
 
@@ -69,7 +71,7 @@ export const makeTurn = Effect.fnUntraced(function* (parts: Parts) {
 
 			const usage = usageOf(result, yield* conversation.contextTokens);
 
-			if (usage !== undefined) yield* session.publish({ kind: "session/usage", usage });
+			if (usage !== undefined) yield* contextUsage.onTurnEnd(usage);
 
 			yield* session.endTurn(stopReasonOf(result));
 		}),

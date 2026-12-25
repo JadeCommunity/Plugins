@@ -157,5 +157,31 @@ export const InitializeAnswer = Schema.Struct({ models: Schema.Array(Model) });
 /** The permission mode in the answer to `initialize`. */
 export const PermissionModeAnswer = Schema.Struct({ current_permission_mode: Schema.String });
 
+/** What the context holds, in the answer to `get_context_usage`. */
+export const ContextAnswer = Schema.Struct({
+	/** The tokens in use. */
+	totalTokens: Schema.Natural,
+
+	/** The rows of `/context`. The kind `used` is what takes tokens, and the others are free or stay outside. */
+	categories: Schema.Array(
+		Schema.Struct({ id: maybe(Schema.String), name: Schema.String, tokens: Schema.Number, kind: maybe(Schema.String) }),
+	),
+
+	/** What the tokens of the messages are. */
+	messageBreakdown: maybe(
+		Schema.Struct({
+			toolCallTokens: Schema.Number,
+			toolResultTokens: Schema.Number,
+			attachmentTokens: maybe(Schema.Number),
+			assistantMessageTokens: maybe(Schema.Number),
+			userMessageTokens: maybe(Schema.Number),
+			redirectedContextTokens: maybe(Schema.Number),
+			unattributedTokens: maybe(Schema.Number),
+		}),
+	),
+});
+
+export type ContextAnswer = typeof ContextAnswer.Type;
+
 /** The settings that apply, in the answer to `get_settings`. */
 export const SettingsAnswer = Schema.Struct({ applied: Schema.Struct({ effort: maybe(Schema.String) }) });

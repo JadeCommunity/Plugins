@@ -10,6 +10,15 @@ export const initialize: ControlRequest = { subtype: "initialize" };
 /** Asks for the settings that apply to the session, which hold its effort. */
 export const getSettings: ControlRequest = { subtype: "get_settings" };
 
+/**
+ * Asks what fills the context. With `summary`, Claude Code answers from the usage of its last request and from estimates of
+ * its own. It would send requests of its own to count each part otherwise, which take time and can cost money with
+ * another provider (https://code.claude.com/docs/en/agent-sdk/typescript#sdkcontrolgetcontextusageresponse).
+ *
+ * The request is there since 2.1.86 and `summary` since 2.1.257. An older version answers with an error.
+ */
+export const getContextUsage: ControlRequest = { subtype: "get_context_usage", detail: "summary" };
+
 /** Interrupts the turn that runs. */
 export const interrupt: ControlRequest = { subtype: "interrupt" };
 
@@ -28,6 +37,9 @@ export function setEffort(effort: string): ControlRequest {
 
 /** The identifier of the request for the settings. It has no number, so the other requests count without it. */
 export const settingsRequest = "jade-settings";
+
+/** The identifier of the request for the context, which has no number either. */
+export const contextRequest = "jade-context";
 
 /** The identifier of the request with a number. */
 export function numberedRequest(number: number): string {
