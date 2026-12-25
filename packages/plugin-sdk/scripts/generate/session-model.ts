@@ -19,7 +19,14 @@ const leftOut: Partial<Record<string, string[]>> = {
 	PermissionRequest: ["answeredBy", "selectedOption", "status"],
 	Question: ["answer", "answeredBy", "status"],
 	SessionDetailsUpdate: ["error", "settlesAfterTurn", "state", "waitingForPerson"],
-	Update: ["session/permissionRequest", "session/question", "session/snapshot", "session/turn"],
+	Update: [
+		"session/permissionRequest",
+		"session/question",
+		"session/queue",
+		"session/queuedPrompt",
+		"session/snapshot",
+		"session/turn",
+	],
 };
 
 const header = `// Generated from the JSON Schema of the host protocol by \`devenv tasks run plugins:generate\`. Do not edit it.
