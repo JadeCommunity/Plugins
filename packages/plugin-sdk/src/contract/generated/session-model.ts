@@ -207,6 +207,15 @@ export type BooleanControl = {
 	readonly currentValue: boolean;
 };
 
+/** How much of a file a proposed change sets. */
+export type ChangeScope =
+	/** The change is in one place of the file, and the rest stays. */
+	| "onePlace"
+	/** The new text takes the place of the old one wherever the file has it. */
+	| "everyPlace"
+	/** The new text becomes the whole file. It replaces what a file at that path holds, and otherwise makes the file. */
+	| "wholeFile";
+
 /**
  * A question answered by picking among options, or in the person's own words
  * when the agent takes them (D-0147).
@@ -406,6 +415,15 @@ export type MessageUpdate = {
 	readonly role: MessageRole;
 };
 
+/** Something that the person allows with a permission request. A client that does not know its type tells the person that it cannot show all of the request. */
+export type PermissionContent =
+	/** A change of a file. */
+	| ({ readonly type: "change" } & ProposedChange)
+	/** The plan that the agent wants to carry out, in Markdown. */
+	| ({ readonly type: "plan" } & ProposedText)
+	/** The arguments of the tool call, as JSON that a person can read. Only those that the rest of the request does not show, when it shows some. */
+	| ({ readonly type: "arguments" } & ProposedText);
+
 /** One answer that a permission request offers. */
 export type PermissionOption = {
 	readonly identifier: PermissionOptionIdentifier;
@@ -436,6 +454,20 @@ export type PermissionOptionKind =
  * (D-0028). A plugin never answers one itself (D-0034).
  */
 export type PermissionRequest = {
+	/**
+	 * What the person allows, as far as the title does not say it (T-0186).
+	 *
+	 * The host shortens long texts, and each content says how much of it is
+	 * missing. Only a request that waits has content: what happened after the
+	 * answer is in the transcript, and a change that the person refused is
+	 * nowhere.
+	 */
+	readonly content?: ReadonlyArray<PermissionContent>;
+	/**
+	 * What the agent says about the request, such as what a command does, as
+	 * plain text. It is the word of the agent, and nothing checked it.
+	 */
+	readonly detail?: string;
 	readonly identifier: PermissionRequestIdentifier;
 	/** The answers on offer, in the agent's order. */
 	readonly options: ReadonlyArray<PermissionOption>;
@@ -451,6 +483,41 @@ export type PermissionRequestIdentifier = string;
 /** The update of kind `session/plan`: replaces the plan of the session whole. */
 export type PlanUpdate = {
 	readonly entries: ReadonlyArray<PlanEntry>;
+};
+
+/**
+ * A change of a file that an agent wants to make. Nothing changed yet, and
+ * nothing does when the person refuses, so it is no `Diff` of the transcript.
+ */
+export type ProposedChange = {
+	/**
+	 * How many characters are missing at the end of the two texts together,
+	 * because the change is longer than what a request carries. Left out when
+	 * the texts are whole.
+	 */
+	readonly charactersLeftOut?: number;
+	/** The text that the file has there after the change. */
+	readonly newText: string;
+	/**
+	 * The text that the new one takes the place of. It is empty for a change
+	 * that only adds. Left out when the agent does not say what the file holds
+	 * there, so a client must not show the change as one that removes nothing.
+	 */
+	readonly oldText?: string;
+	/** The path of the file. */
+	readonly path: string;
+	/** Where in the file the new text goes. */
+	readonly scope: ChangeScope;
+};
+
+/** A text that an agent wants the person to approve. */
+export type ProposedText = {
+	/**
+	 * How many characters are missing at the end of the text, because it is
+	 * longer than what a request carries. Left out when the text is whole.
+	 */
+	readonly charactersLeftOut?: number;
+	readonly text: string;
 };
 
 /**
