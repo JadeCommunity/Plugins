@@ -137,6 +137,14 @@ messages or the tools. The parts have to add up to `usedTokens`. `fitParts` of `
 out among parts of which the driver knows only the proportion. A part whose tokens the agent did not count says
 `estimated: true`. For something that no kind fits, there is the kind `other` with a name.
 
+### Commands
+
+A tool call that runs a command gives it in `command`, with every line of it, as the agent gave it to the shell. What the
+agent says about the command, such as the description that the model of Claude Code writes, goes into `description` there.
+Give both also when the `title` has one of them, because a client cannot tell from a title which one it is.
+
+The host keeps 128 KiB of a command and says how much is missing. A driver need not shorten it.
+
 ### Tools inside tools
 
 A tool call that runs inside another one names it with `parent`, such as a tool that a script calls or one of a subagent.

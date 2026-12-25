@@ -677,6 +677,25 @@ export type ToolCallCategory =
 	/** Anything else. */
 	| "other";
 
+/**
+ * The command that a tool call runs, as the agent gave it to the shell, and what
+ * the agent says about it (T-0201).
+ */
+export type ToolCallCommand = {
+	/**
+	 * How many characters are missing at the end of `text`, because the command
+	 * is longer than what a tool call carries. Left out when it is whole.
+	 */
+	readonly charactersLeftOut?: number;
+	/**
+	 * What the agent says that the command does, as plain text. Nothing checked
+	 * it. Left out when the agent says nothing.
+	 */
+	readonly description?: string;
+	/** Every line of the command. */
+	readonly text: string;
+};
+
 /** The identifier of a tool call, unique inside its session. */
 export type ToolCallIdentifier = string;
 
@@ -698,11 +717,13 @@ export type ToolCallStatus =
  * (D-0040). The first update of an identifier adds the tool call.
  *
  * A field left out stays as it was. On a new tool call it takes its default:
- * no parent, an empty title, the category `other`, the status `pending`, and no
- * content or locations. A field given replaces the old value.
+ * no parent, an empty title, no command, the category `other`, the status
+ * `pending`, and no content or locations. A field given replaces the old value.
  */
 export type ToolCallUpdate = {
 	readonly category?: ToolCallCategory;
+	/** The command that the tool call runs. The host shortens a long one. */
+	readonly command?: ToolCallCommand;
 	readonly content?: ReadonlyArray<ContentBlock>;
 	readonly locations?: ReadonlyArray<string>;
 	/** The tool call that this one runs in, as in `ToolCall`. */
