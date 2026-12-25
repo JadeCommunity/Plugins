@@ -25,5 +25,5 @@ test("the plugin of the README compiles and builds", async () => {
 
 	await $`bun x tsdown`.cwd(folder).quiet();
 
-	expect(await readdir(`${folder}/dist`)).toEqual(["server.js", "server.js.map"]);
+	expect((await readdir(`${folder}/dist`)).toSorted()).toEqual(["server.js", "server.js.map"]);
 }, 30_000);
