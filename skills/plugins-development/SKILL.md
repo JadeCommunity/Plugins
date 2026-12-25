@@ -43,9 +43,19 @@ description: How the plugin SDK, the default plugins and the themes of Jade are 
 - `devenv tasks run plugins:format plugins:check plugins:lint plugins:test`, and CI runs the same. `plugins:check` also compares the generated types with Host.
 - oxfmt and oxlint come from `package.json` and also run as Git hooks (D-0115). The rules of `@jade/lint` of Application hold here too (D-0119), although nothing runs them yet: guard clauses and no `else`, a blank line before `return` and control flow, whole words.
 
+## Effect
+
+Read `node_modules/effect/AGENTS.md` first, as the `AGENTS.md` of this repository says. This is what a plugin adds to it:
+
+- A part of a session that keeps state, or that writes to the agent or to the host, is a service in `src/session/` with its layer, such as `ContextUsage`. The layers of the parts make one layer for each session, and the services end with it. What a session starts with, such as its folder, is a service too.
+- A function that only computes stays a function. It takes values and gives a value, and a test calls it without a layer.
+- An error that somebody can handle is a `Schema.TaggedError`. A mistake of the plugin is a defect, which fails the call of the host.
+- Decode what crosses a boundary with a `Schema`: a line of an agent, the input of a tool, the output of a program, a message between the two sides. Make the decoder once, in the module, because making it costs more than a line.
+- Name functions with `Effect.fnUntraced`. The runner has no tracer, so the span of `Effect.fn` goes nowhere, and a line of streamed text passes through several functions. `Effect.fn` is for the scripts and the build.
+- Look at the size of `server.js` when you use a module of Effect that no plugin uses yet. `HashMap` alone added 18 KB, so state by identifier is a `Map` inside a service.
+- The packages `@effect/platform-*` need Node, Bun or a browser, and none of them is there in the runner. `@effect/vitest` is not here either: the tests run with `bun test` and `Effect.runPromise`.
+
 ## TypeScript
 
 - The code of a plugin reads as its own logic. It holds no name or tag of `wit/host.wit`: what is missing goes into the SDK.
-- Use Effect 4 for services, errors, schemas and concurrency. Expected failures are typed errors, not exceptions.
-- Decode what crosses a boundary with a Schema: a line of an agent, the output of a program, a message between the two sides.
 - Bundle with `buildServer` of the SDK, which `devenv tasks run plugins:build` runs for every plugin.
