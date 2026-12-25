@@ -44,6 +44,32 @@ test("a turn that reached the limit of the output ends with that reason", async 
 	expect(await receive(settled)).toEqual([{ endTurn: "limitReached" }]);
 });
 
+test("a turn whose last message failed ends without a reason, and one that Pi tried again with success has one", async () => {
+	const { receive } = await openRunning();
+
+	const end = (stopReason: string, timestamp: number) => ({
+		type: "message_end",
+		message: { role: "assistant", content: [], stopReason, errorMessage: "Overloaded", timestamp },
+	});
+
+	await receive(assistantStart(3));
+	await receive(end("error", 3));
+
+	expect(await receive(settled)).toMatchObject([
+		{ emit: { kind: "session/message", content: [{ text: "Overloaded" }] } },
+		{ endTurn: null },
+	]);
+
+	const retried = await openRunning();
+
+	await retried.receive(assistantStart(3));
+	await retried.receive(end("error", 3));
+	await retried.receive(assistantStart(4));
+	await retried.receive(end("stop", 4));
+
+	expect(await retried.receive(settled)).toEqual([{ endTurn: "turnEnded" }]);
+});
+
 test("a Pi that settles when no turn runs ends nothing", async () => {
 	const { receive } = await openSession();
 

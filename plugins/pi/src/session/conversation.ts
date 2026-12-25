@@ -34,8 +34,11 @@ export class Conversation extends Context.Service<
 		/** Shows the error of the last message, once. It waits until Pi gives up, because Pi retries. */
 		readonly showError: Effect.Effect<void>;
 
-		/** Why the turn ends that Pi settled without a cancellation. */
-		readonly stopReason: Effect.Effect<StopReason>;
+		/**
+		 * Why the turn ends that Pi settled without a cancellation. Nothing for a turn whose last message failed, after which
+		 * the host sends no prompt that waits (T-0021).
+		 */
+		readonly stopReason: Effect.Effect<StopReason | undefined>;
 
 		/** Forgets what belongs to the turn. */
 		readonly reset: Effect.Effect<void>;
@@ -97,6 +100,8 @@ export class Conversation extends Context.Service<
 				}),
 
 				stopReason: Effect.map(Ref.get(ending), ({ stopReason }) => {
+					if (stopReason === "error") return undefined;
+
 					return stopReason === "length" ? "limitReached" : "turnEnded";
 				}),
 
