@@ -21,7 +21,8 @@ Sessions of Pi in RPC mode, copied from `crates/jade-plugin-pi/recordings` of Ho
 
 `resumed-configuration.jsonl`, `models.jsonl`, `images.jsonl`, `codemode.jsonl` and `compaction.jsonl` are of Pi 1.10.0, and
 the others of 1.8.0. Since T-0022 the steps also expect the images that each model takes, and the options again after a
-model that Pi refused. Since T-0176 they expect the parts of the context.
+model that Pi refused. Since T-0176 they expect the parts of the context. Since T-0161 the sessions that resume expect
+`--session-id`, and were recorded with `--session`, which reads the same file.
 
 ## How they were made
 
