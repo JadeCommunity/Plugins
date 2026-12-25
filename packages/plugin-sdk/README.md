@@ -7,7 +7,7 @@ code of a plugin runs, and a plugin imports only the parts that it uses.
 | --------------------------- | ---------------------------------------------------------------------------- |
 | `@jade/plugin-sdk/server`   | what the server side of a plugin is made of                                  |
 | `@jade/plugin-sdk/contract` | the types of the session model, and schemas for what the host gives a plugin |
-| `@jade/plugin-sdk/build`    | the build that makes `server.js`                                             |
+| `@jade/plugin-sdk/build`    | the configuration of tsdown that makes `server.js`                           |
 | `@jade/plugin-sdk/test`     | a host for tests, and the recordings of an agent                             |
 
 ## A plugin
@@ -187,12 +187,21 @@ takes a signal. There is no `Intl`, `URL` or `crypto`.
 
 ## The build
 
-`buildServer` bundles `src/server.ts` of a plugin with everything it uses into `dist/server.js`. The only import that can
-stay is that of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and
-the file that imports it. `devenv tasks run plugins:build` builds every plugin of this repository.
+A plugin is built with [tsdown](https://tsdown.dev), and the SDK has its configuration. This is a whole `tsdown.config.ts`:
+
+```ts
+import { serverConfiguration } from "@jade/plugin-sdk/build";
+
+export default serverConfiguration();
+```
+
+`tsdown` then bundles `src/server.ts` with everything it uses into `dist/server.js`. The only import that can stay is that
+of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and the file that
+imports it. `devenv tasks run plugins:build` builds every plugin of this repository.
 
 The bundle is not minified. `logs/plugins.log` names lines of `server.js`, and `readableStack` puts the lines of the
-sources in their place, with the source map that the build writes beside it.
+sources in their place, with `dist/server.js.map`. The same sources give the same bytes on every machine and in every
+folder.
 
 ## Tests
 
@@ -200,8 +209,8 @@ sources in their place, with the source map that the build writes beside it.
 the plugin runs are functions of the test.
 
 - `TestHost.inBun(plugin)` runs the sources in Bun. The error of a plugin is the one that it threw, and a debugger works.
-- `TestHost.inRunner(bundle)` runs the `server.js` of `buildServer` in `jade-runner`, at the revision of Host in
-  `host.json`. It finds what Bun hides, such as a global that the runner lacks or a timer that stops between two calls.
+- `TestHost.inRunner(folder)` builds the plugin in a folder, once for all the tests, and runs its `server.js` in
+  `jade-runner`, at the revision of Host in `host.json`. It finds what Bun hides, such as a global that the runner lacks or a timer that stops between two calls.
   A stack names the lines of the sources. `devenv tasks run plugins:runner` builds the runner, and `plugins:test` runs it
   first.
 

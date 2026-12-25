@@ -1,4 +1,3 @@
-import type { ServerBundle } from "../build/index.ts";
 import type { AgentOffer, ConfigurationOptionValue, Plan, PromptContent, QuestionAnswer } from "../contract/index.ts";
 import type { Status } from "../server/generated/jade-host-agents.d.ts";
 import type { Action, Command, Setting, Variable } from "../server/generated/jade-host-driver.d.ts";
@@ -119,11 +118,12 @@ export function inBun(plugin: Plugin, options: TestHostOptions = {}): TestHost {
 }
 
 /**
- * Runs the `server.js` that `buildServer` made in the runner of Host, which is a component of WebAssembly with QuickJS.
+ * Runs the plugin in the folder `plugin` in the runner of Host, which is a component of WebAssembly with QuickJS. The first
+ * call for a folder builds its `dist/server.js` with its `tsdown.config.ts`.
  *
  * Bun runs the component, and not wasmtime as in the host. There are no limits of time and of memory.
  */
-export const inRunner = Effect.fnUntraced(function* (bundle: ServerBundle, options: TestHostOptions = {}) {
+export const inRunner = Effect.fnUntraced(function* (plugin: string, options: TestHostOptions = {}) {
 	const surroundings = makeSurroundings();
 
 	const host = {
@@ -132,7 +132,7 @@ export const inRunner = Effect.fnUntraced(function* (bundle: ServerBundle, optio
 		now: surroundings.now,
 	};
 
-	const server = yield* loadInRunner(bundle, host).pipe(
+	const server = yield* loadInRunner(plugin, host).pipe(
 		Effect.catchDefect((cause) => Effect.fail(new PluginFailed({ cause }))),
 	);
 

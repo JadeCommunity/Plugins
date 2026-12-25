@@ -30,7 +30,7 @@ in
   tasks."plugins:test".cwd = toString ./.;
   tasks."plugins:test".after = [ "plugins:runner" ];
 
-  # Bundles the server side of each plugin into its dist/server.js.
+  # Bundles the server side of each plugin into its dist/server.js, with its tsdown.config.ts.
   tasks."plugins:build".exec = "bun run build";
   tasks."plugins:build".cwd = toString ./.;
 
@@ -38,6 +38,7 @@ in
   # --input tag=v0.1.0 it fails when that is not the version of the plugins.
   tasks."plugins:archives".exec = "bun scripts/make-archives.ts";
   tasks."plugins:archives".cwd = toString ./.;
+  tasks."plugins:archives".after = [ "plugins:build" ];
   tasks."plugins:archives".showOutput = true;
 
   # Writes the types that the SDK takes from Host, at the revision of packages/plugin-sdk/host.json.

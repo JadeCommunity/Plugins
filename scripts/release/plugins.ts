@@ -20,7 +20,7 @@ export type DefaultPlugin = {
 
 	readonly identifier: string;
 
-	/** Whether it has code, which a build bundles. */
+	/** Whether it has code, which its build bundles into `dist/`. */
 	readonly hasServer: boolean;
 
 	/** The files that the host reads, as paths in the folder: `plugin.toml` and those that it names. */

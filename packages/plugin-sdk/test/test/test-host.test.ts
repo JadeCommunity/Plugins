@@ -1,22 +1,18 @@
 import type { TestHostOptions } from "../../src/test/index.ts";
 
 import { expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Effect } from "effect";
 
-import { buildServer } from "../../src/build/index.ts";
 import { PluginFailed, TestHost } from "../../src/test/index.ts";
 import { plugin } from "../fixture/src/server.ts";
 
-const bundle = await Effect.runPromise(buildServer(fileURLToPath(new URL("../fixture", import.meta.url))));
+const folderOf = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 const hosts = {
 	Bun: (options?: TestHostOptions) => Effect.succeed(TestHost.inBun(plugin, options)),
-	"the runner": (options?: TestHostOptions) => TestHost.inRunner(bundle, options),
+	"the runner": (options?: TestHostOptions) => TestHost.inRunner(folderOf("../fixture"), options),
 };
 
 for (const [place, makeHost] of Object.entries(hosts)) {
@@ -62,7 +58,7 @@ for (const [place, makeHost] of Object.entries(hosts)) {
 
 		expect(failure).toBeInstanceOf(PluginFailed);
 		expect(failure.message).toStartWith("Error: a mistake in a function");
-		expect(failure.message).toMatch(/failInside.*test\/fixture\/src\/server\.ts:16:/);
+		expect(failure.message).toMatch(/failInside.*\/src\/server\.ts:16:/);
 		expect(await run("other")).toEqual([]);
 	});
 
@@ -115,14 +111,15 @@ test("only the runner shows that a global of Bun is missing", async () => {
 });
 
 test("a server.js that does not load gives the error of the plugin", async () => {
-	const folder = await mkdtemp(join(tmpdir(), "jade-load-"));
-	const source = 'throw new Error("no configuration"); export const plugin = { agents: new Map() };';
+	// Inside the package, so that the configuration finds the SDK by its name.
+	const folder = folderOf("../../dist/broken/");
+	const source =
+		'const fail = () => { throw new Error("no configuration"); }; export const plugin = { agents: fail() };';
 
-	await Bun.write(join(folder, "src/server.ts"), source);
+	await Bun.write(`${folder}src/server.ts`, source);
+	await Bun.write(`${folder}tsdown.config.ts`, Bun.file(folderOf("../fixture/tsdown.config.ts")));
 
-	const failure = await Effect.runPromise(buildServer(folder).pipe(Effect.flatMap(TestHost.inRunner), Effect.flip));
-
-	await rm(folder, { recursive: true });
+	const failure = await Effect.runPromise(Effect.flip(TestHost.inRunner(folder)));
 
 	expect(failure).toBeInstanceOf(PluginFailed);
 	expect(failure.message).toStartWith("Error: no configuration");

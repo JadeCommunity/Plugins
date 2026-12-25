@@ -1,14 +1,24 @@
 import { $ } from "bun";
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { Effect } from "effect";
 
 import { makeArchives } from "../scripts/release/archives.ts";
 
+const root = fileURLToPath(new URL("../", import.meta.url));
+
+// A command of Bun starts when something awaits it, which `beforeAll` does not do.
+const build = async () => {
+	await $`bun run build`.cwd(root).quiet();
+};
+
 let folder = "";
+
+beforeAll(build, 30_000);
 
 beforeEach(async () => {
 	folder = await mkdtemp(join(tmpdir(), "jade-release-"));
@@ -56,6 +66,7 @@ test("two builds of the same sources have the same bytes", async () => {
 	const first = await Effect.runPromise(makeArchives(folder));
 
 	await Bun.sleep(1100);
+	await build();
 
 	expect(await Effect.runPromise(makeArchives(folder))).toEqual(first);
-});
+}, 30_000);
