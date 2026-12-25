@@ -1,5 +1,5 @@
 import type { ToolArguments } from "../messages.ts";
-import type { ToolCallCategory } from "@jade/plugin-sdk/contract";
+import type { ToolCallCategory, ToolCallCommand } from "@jade/plugin-sdk/contract";
 
 import { textsOf } from "@jade/plugin-sdk/contract";
 
@@ -37,13 +37,20 @@ export function titleOf(name: string, parameters: ToolArguments): string {
 function subjectOf(name: string, subject: string | undefined): string | undefined {
 	switch (name) {
 		case "bash":
-			// A command can have several lines, and the first one has to do.
+			// A command can have several lines, and the first one has to do. The call has all of them in its command.
 			return subject?.split("\n")[0];
 		case "ls":
 			return subject ?? ".";
 		default:
 			return subject;
 	}
+}
+
+/** The command that a tool call runs, whole. Pi says nothing about it. */
+export function commandOf(name: string, parameters: ToolArguments): ToolCallCommand | undefined {
+	const { command } = textsOf(parameters);
+
+	return name === "bash" && command !== undefined ? { text: command } : undefined;
 }
 
 /** The files that a tool call reads or changes, as far as its arguments say. */

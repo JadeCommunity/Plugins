@@ -5,7 +5,7 @@ import { Session } from "@jade/plugin-sdk/server";
 import { Context, Effect, Layer } from "effect";
 
 import { toolOutput } from "../content.ts";
-import { categoryOf, locationsOf, titleOf } from "../tools/description.ts";
+import { categoryOf, commandOf, locationsOf, titleOf } from "../tools/description.ts";
 import { diffsOf } from "../tools/diffs.ts";
 
 /** The tool calls of a session, which the model writes first and Pi runs then. */
@@ -15,7 +15,7 @@ export class ToolCalls extends Context.Service<
 		/** The model started to write a call. Until its arguments are complete, its title is the name of the tool. */
 		readonly announce: (toolCall: string, name: string) => Effect.Effect<void>;
 
-		/** The arguments of a call are complete, so it gets the title, the category and the files that they give. */
+		/** The arguments of a call are complete, so it gets the title, the command, the category and the files that they give. */
 		readonly describe: (
 			toolCall: string,
 			name: string,
@@ -60,6 +60,7 @@ export class ToolCalls extends Context.Service<
 					toolCall,
 					parent,
 					title: titleOf(name, parameters),
+					command: commandOf(name, parameters),
 					category: categoryOf(name),
 					locations: locationsOf(parameters),
 				});
