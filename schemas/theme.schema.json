@@ -64,7 +64,7 @@
 					"$ref": "#/$defs/color"
 				},
 				"muted-foreground": {
-					"description": "The second level of text and the icons: the names of projects, and the edge of a field that has the focus.",
+					"description": "The second level of text and the icons: the names of projects, the second text of the marked row of a list, and the edge of a field that has the focus.",
 					"$ref": "#/$defs/color"
 				},
 				"tertiary": {
