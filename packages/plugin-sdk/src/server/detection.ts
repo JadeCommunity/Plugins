@@ -1,28 +1,28 @@
-import { Data } from "effect";
+import type { Status } from "./generated/jade-host-agents.d.ts";
 
 /** Whether the agent is signed in, as far as the plugin can tell (D-0080). */
-export type SignIn = Data.TaggedEnum<{
-	/** The plugin cannot tell. The host learns it from a session, through `Session.requireSignIn`. */
-	Unknown: {};
+export type SignIn = Status["signIn"];
 
-	SignedIn: {};
+export const SignIn = {
+	/** The plugin cannot tell. The host learns it from a session, through `Session.requireSignIn`. */
+	Unknown: (): SignIn => ({ tag: "unknown" }),
+
+	SignedIn: (): SignIn => ({ tag: "signed-in" }),
 
 	/** The person has to sign in on the host. The hint says how, such as the command to run. */
-	Required: { readonly hint: string };
-}>;
-
-export const SignIn = Data.taggedEnum<SignIn>();
+	Required: ({ hint }: { readonly hint: string }): SignIn => ({ tag: "required", val: hint }),
+};
 
 /** Whether the plugin supports the installed version of the agent (D-0080). */
-export type Support = Data.TaggedEnum<{
+export type Support = Status["support"];
+
+export const Support = {
 	/** The plugin supports the version, or could not read it. */
-	Supported: {};
+	Supported: (): Support => ({ tag: "supported" }),
 
 	/** The agent starts no session. The hint tells the person what to do, such as the oldest version that works. */
-	Unsupported: { readonly hint: string };
-}>;
-
-export const Support = Data.taggedEnum<Support>();
+	Unsupported: ({ hint }: { readonly hint: string }): Support => ({ tag: "unsupported", val: hint }),
+};
 
 /** The oldest version of an agent that a plugin supports. */
 export type OldestVersion = {
@@ -63,8 +63,8 @@ function numbersOf(version = ""): number[] {
 
 /** What a plugin found out about an agent. */
 export type Detection = {
-	/** The version of the agent. Left out when the plugin could not read it. */
-	readonly version?: string | undefined;
+	/** The version of the agent, or nothing when the plugin could not read it. */
+	readonly version?: string;
 
 	readonly signIn: SignIn;
 

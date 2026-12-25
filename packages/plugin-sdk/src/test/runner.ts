@@ -1,18 +1,18 @@
 import type { HostPrograms } from "../server/programs.ts";
-import type { Server } from "../server/serve.ts";
+import type { Answer, Server } from "../server/serve.ts";
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Data, Effect, Predicate, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { build } from "tsdown";
 
 import { readableStack } from "../build/readable-stack.ts";
 import { wasi } from "./wasi.ts";
 
 /** The runner is not built yet. */
-export class RunnerMissing extends Data.TaggedError("RunnerMissing") {
+export class RunnerMissing extends Schema.TaggedError<RunnerMissing>()("RunnerMissing", {}) {
 	public override get message(): string {
 		return "The runner of Host is not built. Run `devenv tasks run plugins:runner`.";
 	}
@@ -23,7 +23,8 @@ const Failure = Schema.Struct({ message: Schema.String, stack: Schema.String });
 
 type Failure = typeof Failure.Type;
 
-const isFailure = Schema.is(Failure);
+/** What the runner throws for a `server.js` that does not load. */
+const isLoadError = Schema.is(Schema.Struct({ payload: Failure }));
 
 /** How important an entry of the log is, as the runner tells the host. */
 export type LogLevel = "debug" | "information" | "warning" | "error";
@@ -57,7 +58,10 @@ const bundles = new Map<string, Promise<Bundle>>();
 
 type Bundle = { readonly source: string; readonly sourceMap: string };
 
-/** Bundles the plugin in `plugin` with its `tsdown.config.ts`, and loads it into a new instance of the runner. */
+/**
+ * Bundles the plugin in `plugin` with its `tsdown.config.ts`, and loads it into a new instance of the runner. It gives the
+ * function that calls the instance.
+ */
 export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: RunnerHost) {
 	const { instantiate } = yield* loadRunner();
 	const bundle = bundles.get(plugin) ?? bundleOf(plugin);
@@ -79,36 +83,20 @@ export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: R
 		},
 	});
 
+	yield* Effect.sync(() => load(instance, source, sourceMap));
+
 	/** Runs a call. The runner reports a failure of the plugin beside the answer, which then means nothing. */
-	const call = <Answer>(run: () => Answer): Answer => {
+	const call = <Value>(run: (server: Server) => Answer<Value>): Answer<Value> => {
 		failure = undefined;
 
-		const answer = run();
+		const answer = run(instance);
 
 		if (failure !== undefined) throw errorOf(failure, sourceMap);
 
 		return answer;
 	};
 
-	yield* Effect.sync(() => load(instance, source, sourceMap));
-
-	const { agents, driver } = instance;
-
-	const server: Server = {
-		agents: {
-			detect: (agent, settings) => call(() => agents.detect(agent, settings)),
-		},
-		driver: {
-			start: (session) => call(() => driver.start(session)),
-			onOutput: (session, line) => call(() => driver.onOutput(session, line)),
-			onCommand: (session, command) => call(() => driver.onCommand(session, command)),
-			onExit: (session, code) => call(() => driver.onExit(session, code)),
-			listModels: (agent, settings) => call(() => driver.listModels(agent, settings)),
-			onListingOutput: (agent, line) => call(() => driver.onListingOutput(agent, line)),
-		},
-	};
-
-	return server;
+	return call;
 });
 
 async function bundleOf(plugin: string): Promise<Bundle> {
@@ -123,9 +111,7 @@ function load(instance: Instance, source: string, sourceMap: string): void {
 	try {
 		instance.script.load(source, true);
 	} catch (error) {
-		if (Predicate.hasProperty(error, "payload") && isFailure(error.payload)) throw errorOf(error.payload, sourceMap);
-
-		throw error;
+		throw isLoadError(error) ? errorOf(error.payload, sourceMap) : error;
 	}
 }
 

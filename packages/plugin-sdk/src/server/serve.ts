@@ -1,13 +1,11 @@
 import type { AgentOffer } from "../contract/index.ts";
 import type { Agent, LineOffer, LineSession, SettingValues, Step } from "./agent.ts";
-import type { Detection } from "./detection.ts";
-import type { Status } from "./generated/jade-host-agents.d.ts";
+import type * as agents from "./generated/jade-host-agents.d.ts";
+import type * as driver from "./generated/jade-host-driver.d.ts";
 import type {
 	Action,
 	Command,
-	Launch,
 	ListingAnswer,
-	Listing as ListingRun,
 	SessionStart,
 	Setting,
 	Variable,
@@ -16,10 +14,9 @@ import type { Plugin } from "./plugin.ts";
 import type { HostPrograms } from "./programs.ts";
 import type { JsonValue } from "./session.ts";
 
-import { Cause, Context, Effect, Exit, Logger, Option, Schema, Scope } from "effect";
+import { Cause, Context, Effect, Exit, Fiber, Logger, Option, Schema, Scope } from "effect";
 
 import { ConfigurationOptionValue, Plan, PromptContent, QuestionAnswer } from "../contract/index.ts";
-import { SignIn, Support } from "./detection.ts";
 import { Listing } from "./listing.ts";
 import { pluginLogger } from "./log.ts";
 import { makePrograms, Programs } from "./programs.ts";
@@ -28,20 +25,17 @@ import { Session } from "./session.ts";
 /** An answer for the host. The runner takes a promise too, for a call that waits. */
 export type Answer<Value> = Value | Promise<Value>;
 
+/** The functions of an interface of the host, which can also give a promise. */
+type Served<Module> = {
+	readonly [Name in keyof Module]: Module[Name] extends (...parameters: infer Parameters) => infer Value
+		? (...parameters: Parameters) => Answer<Value>
+		: never;
+};
+
 /** What a `server.js` exports, as the README of `jade-runner` in Host says. */
 export type Server = {
-	readonly agents: {
-		detect(agent: string, settings: Setting[]): Answer<Status>;
-	};
-
-	readonly driver: {
-		start(session: SessionStart): Answer<Launch>;
-		onOutput(session: string, line: string): Answer<Action[]>;
-		onCommand(session: string, command: Command): Answer<Action[]>;
-		onExit(session: string, code: number | undefined): Answer<Action[]>;
-		listModels(agent: string, settings: Setting[]): Answer<ListingRun>;
-		onListingOutput(agent: string, line: string): Answer<ListingAnswer | undefined>;
-	};
+	readonly agents: Served<typeof agents>;
+	readonly driver: Served<typeof driver>;
 };
 
 /** A session between its start and its exit. */
@@ -127,9 +121,7 @@ export function serve(plugin: Plugin, host: HostPrograms, overrides: Context.Con
 	return {
 		agents: {
 			detect: (agent, settings) => {
-				return answer(
-					Effect.suspend(() => agentOf(plugin, agent).detect(settingValues(settings))).pipe(Effect.map(statusOf)),
-				);
+				return answer(Effect.suspend(() => agentOf(plugin, agent).detect(settingValues(settings))));
 			},
 		},
 
@@ -183,7 +175,10 @@ export function serve(plugin: Plugin, host: HostPrograms, overrides: Context.Con
 	};
 }
 
-/** Makes the function that runs an effect for the host. It answers at once when the effect waits for nothing. */
+/**
+ * Makes the function that runs an effect for the host. It answers at once when the effect waits for nothing. A failure
+ * throws the error itself, so that the host logs its message and its stack.
+ */
 function makeAnswer(context: Context.Context<Programs>) {
 	const run = Effect.runForkWith(context);
 
@@ -191,23 +186,12 @@ function makeAnswer(context: Context.Context<Programs>) {
 		const fiber = run(effect);
 		const exit = fiber.pollUnsafe();
 
-		if (exit !== undefined) return valueOf(exit);
+		if (exit === undefined) return Effect.runPromise(Fiber.join(fiber));
 
-		return new Promise((resolve, reject) => {
-			fiber.addObserver((later) => {
-				if (Exit.isSuccess(later)) return resolve(later.value);
+		if (Exit.isSuccess(exit)) return exit.value;
 
-				reject(Cause.squash(later.cause));
-			});
-		});
+		throw Cause.squash(exit.cause);
 	};
-}
-
-/** The value of an exit. A failure throws the error itself, so that the host logs its message and its stack. */
-function valueOf<Value>(exit: Exit.Exit<Value>): Value {
-	if (Exit.isSuccess(exit)) return exit.value;
-
-	throw Cause.squash(exit.cause);
 }
 
 function agentOf(plugin: Plugin, identifier: string): Agent {
@@ -313,23 +297,4 @@ function listingAnswerOf(
 	if (Option.isSome(offer)) return { tag: "offer", val: JSON.stringify(offer.value) };
 
 	return written.length === 0 ? undefined : { tag: "write", val: linesOf(written) };
-}
-
-function statusOf({ version, signIn, support }: Detection): Status {
-	return { version, signIn: signInOf(signIn), support: supportOf(support) };
-}
-
-function signInOf(signIn: SignIn): Status["signIn"] {
-	return SignIn.$match(signIn, {
-		Unknown: () => ({ tag: "unknown" }) as const,
-		SignedIn: () => ({ tag: "signed-in" }) as const,
-		Required: ({ hint }) => ({ tag: "required", val: hint }) as const,
-	});
-}
-
-function supportOf(support: Support): Status["support"] {
-	return Support.$match(support, {
-		Supported: () => ({ tag: "supported" }) as const,
-		Unsupported: ({ hint }) => ({ tag: "unsupported", val: hint }) as const,
-	});
 }

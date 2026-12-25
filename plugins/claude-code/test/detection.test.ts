@@ -19,7 +19,7 @@ function claude(version: string, status = 0): TestPrograms {
 
 			if (command === "--version") return { standardOutput: version };
 
-			return command === "auth status" ? { exitCode: status } : "ProgramNotDeclared";
+			return command === "auth status" ? { exitCode: status } : "not-declared";
 		},
 	};
 }
@@ -66,4 +66,4 @@ testDetection(
 	{ claude: () => ({ exitCode: 1, standardOutput: "2.1.332" }) },
 	unknown,
 );
-testDetection("a program that hangs says nothing", { claude: () => "ProgramTimedOut" }, unknown);
+testDetection("a program that hangs says nothing", { claude: () => "timed-out" }, unknown);

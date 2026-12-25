@@ -1,5 +1,5 @@
 import type { JsonValue } from "@jade/plugin-sdk/server";
-import type { HostAction, PluginFailed, TestHostOptions } from "@jade/plugin-sdk/test";
+import type { HostAction, PersonCommand, PluginFailed, TestHostOptions } from "@jade/plugin-sdk/test";
 
 import { test } from "bun:test";
 import { fileURLToPath } from "node:url";
@@ -41,7 +41,7 @@ export const openSession = Effect.fnUntraced(function* (host: TestHost.TestHost,
 		write: (message: JsonValue) => host.output(session, JSON.stringify(message)),
 
 		/** The person does something. */
-		command: (command: TestHost.PersonCommand) => host.command(session, command),
+		command: (command: PersonCommand) => host.command(session, command),
 
 		prompt: host.command(session, { prompt: "Hello" }),
 		exit: host.exit(session, 0),

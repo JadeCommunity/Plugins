@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { Data, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -28,7 +28,9 @@ export type DefaultPlugin = {
 };
 
 /** The default plugins do not all have the same version. */
-export class VersionsDiffer extends Data.TaggedError("VersionsDiffer")<{ readonly versions: ReadonlyArray<string> }> {
+export class VersionsDiffer extends Schema.TaggedError<VersionsDiffer>()("VersionsDiffer", {
+	versions: Schema.Array(Schema.String),
+}) {
 	public override get message(): string {
 		return `The default plugins are released together, so each plugin.toml has the same version, and not ${this.versions.join(", ")}`;
 	}

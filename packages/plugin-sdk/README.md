@@ -87,13 +87,13 @@ export const plugin = Plugin.make({ agents: [agent] });
 ```
 
 `plugins/pi` is a longer example. Its `detect` uses `supportSince`, which compares the version of an agent with the oldest
-one that the plugin supports.
+one that the plugin supports. A program gets 10 seconds and 4096 bytes of output when `Programs.run` has no other limits.
 
 ### Errors
 
 A function of a plugin has no error in its type, so TypeScript asks for an answer to each one that can happen.
-`Programs.run` fails with `ProgramNotDeclared`, `ProgramNotFound`, `ProgramTimedOut` or `ProgramOutputTooLarge`. For an error
-that nothing can handle, `Effect.orDie` fails the call on purpose.
+`Programs.run` fails with `ProgramFailed`, whose `reason` is `not-declared`, `not-found`, `timed-out` or
+`output-too-large`. For an error that nothing can handle, `Effect.orDie` fails the call on purpose.
 
 A call that fails ends its session: the host shows the message of the error to the person, stops the agent and calls
 `onExit`. Nothing that the call sent or published reaches anyone. The other sessions go on. The message and the stack go
@@ -140,6 +140,13 @@ and calls `onMessage`. An agent changes without the plugin, so no line fails a c
 - A line that is not JSON is ignored.
 - A line of a known kind whose members do not fit is ignored too, with a warning in the log, once for each problem.
 
+An agent can promise less about some members, and the driver then wants to read the rest:
+
+- `maybe(schema)` is a member that the agent leaves out or writes as null.
+- `whenFits(schema)` is a member that counts as missing when it does not fit.
+- `itemsThatFit(schema)` is a list without the items that do not fit.
+- `textsOf(value)` gives the members of a value that are texts, such as those of the input of a tool.
+
 Name only the members that the driver reads. In the runner, decoding a line of Pi takes about 18 µs, of which `JSON.parse` is
 6, and a whole call for a piece of streamed text takes about 0.1 ms.
 
@@ -153,6 +160,10 @@ gives each answer to `onMessage`. When the driver needs to know more, such as so
 
 `session` runs when a session starts or resumes. What it makes is the state of that session, such as a `Ref`, and the
 functions that it returns hold on to it from call to call. Each session has its own, and it goes away after `onExit`.
+
+A driver with more than a few values divides them into parts. Each part is a service with a layer, as the guide of Effect
+says, and it can use `Session` and the other parts. `withParts(effect, layer)` makes them for one session, and they end
+after `onExit`, with their finalizers. `Effect.provide` would end them as soon as the session is open.
 
 That state is only in memory, in one instance of the plugin for all its sessions:
 

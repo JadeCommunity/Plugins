@@ -1,7 +1,7 @@
 import type { PermissionRequest, Question, SessionUpdate, StopReason } from "../contract/index.ts";
-import type { Effect } from "effect";
+import type { Scope } from "effect";
 
-import { Context } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 /** A value that can be written as JSON. */
 export type JsonValue =
@@ -48,3 +48,16 @@ export class Session extends Context.Service<
 		readonly stop: Effect.Effect<void>;
 	}
 >()("@jade/plugin-sdk/Session") {}
+
+/**
+ * Runs an effect with the parts of a session, which are the services that `parts` makes.
+ *
+ * The parts end with the session. `Effect.provide` would end them with the effect, although the functions of the driver go
+ * on using them.
+ */
+export function withParts<Value, Services, Parts>(
+	effect: Effect.Effect<Value, never, Services>,
+	parts: Layer.Layer<Parts, never, Session>,
+): Effect.Effect<Value, never, Exclude<Services, Parts> | Session | Scope.Scope> {
+	return Effect.flatMap(Layer.build(parts), (context) => Effect.provideContext(effect, context));
+}

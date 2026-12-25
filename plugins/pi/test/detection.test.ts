@@ -54,9 +54,9 @@ test("a program that fails gives no version", async () => {
 	const failures: TestPrograms[] = [
 		{},
 		{ pi: () => ({ exitCode: 1, standardOutput: "1.8.0" }) },
-		{ pi: () => "ProgramTimedOut" },
-		{ pi: () => "ProgramNotDeclared" },
-		{ pi: () => "ProgramOutputTooLarge" },
+		{ pi: () => "timed-out" },
+		{ pi: () => "not-declared" },
+		{ pi: () => "output-too-large" },
 	];
 
 	for (const programs of failures)
