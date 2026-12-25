@@ -60,6 +60,19 @@ test("a turn ends once, and only when Pi has nothing more to do", async () => {
 	}
 });
 
+test("the parts of the context add up to the tokens in use in every session", async () => {
+	for (const name of names) {
+		const usages = (await actionsOf(name)).flatMap((action) => {
+			const update = JSON.parse(JSON.stringify(action)).emit;
+
+			return update?.kind === "session/usage" ? [update.usage] : [];
+		});
+
+		for (const { usedTokens, parts } of usages)
+			expect(parts.reduce((sum: number, { tokens }: { tokens: number }) => sum + tokens, 0)).toBe(usedTokens);
+	}
+});
+
 test("an error shows only when Pi gives up", async () => {
 	const notice = { emit: { message: expect.stringContaining("error-") } };
 

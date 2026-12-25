@@ -7,6 +7,7 @@ import { Effect } from "effect";
 import { startArguments } from "./arguments.ts";
 import { makeCommands } from "./commands.ts";
 import { makeConfiguration, modelOption, thinkingLevelOption } from "./configuration.ts";
+import { ContextUsage } from "./context-usage.ts";
 import { makeConversation } from "./conversation.ts";
 import { makeDialogs } from "./dialogs.ts";
 import { makeNotices } from "./notices.ts";
@@ -28,8 +29,13 @@ export const openSession = Effect.fn("Pi.openSession")(function* (start: Session
 	const turn = yield* makeTurn;
 	const toolCalls = yield* makeToolCalls;
 	const dialogs = yield* makeDialogs;
-	const conversation = yield* makeConversation(configuration, notices);
-	const onResponse = yield* makeResponses({ commands, configuration, notices, turn });
+	const conversation = yield* makeConversation(notices);
+
+	const contextUsage = yield* ContextUsage.pipe(
+		Effect.provide(ContextUsage.layer({ configuration, commands, resumes: start.agentSession !== undefined })),
+	);
+
+	const onResponse = yield* makeResponses({ commands, configuration, contextUsage, notices, turn });
 
 	const resetTurn = Effect.andThen(conversation.reset, toolCalls.reset);
 
@@ -75,7 +81,7 @@ export const openSession = Effect.fn("Pi.openSession")(function* (start: Session
 			case "message_update":
 				return onStreamEvent(message.assistantMessageEvent);
 			case "message_end":
-				return conversation.end(message.message);
+				return Effect.andThen(conversation.end(message.message), contextUsage.onMessage(message.message));
 			case "tool_execution_start":
 				return toolCalls.start(message);
 			case "tool_execution_update":
@@ -86,6 +92,8 @@ export const openSession = Effect.fn("Pi.openSession")(function* (start: Session
 				return message.willRetry === true ? Effect.void : conversation.showError;
 			case "agent_settled":
 				return onSettled(message);
+			case "compaction_end":
+				return message.result ? contextUsage.onCompaction(message.result) : Effect.void;
 			case "session_info_changed":
 				return onName(message);
 			case "thinking_level_changed":
@@ -101,6 +109,7 @@ export const openSession = Effect.fn("Pi.openSession")(function* (start: Session
 	yield* commands.send("get_available_models");
 	yield* commands.send("get_available_thinking_levels");
 	yield* commands.send("get_commands");
+	yield* contextUsage.start;
 
 	const opened: AgentSession<PiMessage> = {
 		arguments: startArguments(start),
