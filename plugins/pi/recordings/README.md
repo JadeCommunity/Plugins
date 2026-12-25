@@ -18,9 +18,11 @@ Sessions of Pi in RPC mode, copied from `crates/jade-plugin-pi/recordings` of Ho
 | `images.jsonl`                | Two pictures: one after a question, and one without a text.                            |
 | `codemode.jsonl`              | A script that reads three files, thoughts, and what fills the context.                 |
 | `compaction.jsonl`            | The same session resumed. Pi compacts it twice.                                        |
+| `command.jsonl`               | A command of three lines.                                                              |
+| `command-in-a-script.jsonl`   | A script that runs a command of two lines.                                             |
 
-`resumed-configuration.jsonl`, `models.jsonl`, `images.jsonl`, `codemode.jsonl` and `compaction.jsonl` are of Pi 1.10.0, and
-the others of 1.8.0. Since T-0022 the steps also expect the images that each model takes, and the options again after a
+`resumed-configuration.jsonl`, `models.jsonl`, `images.jsonl`, `codemode.jsonl`, `compaction.jsonl` and the two of commands
+are of Pi 1.10.0, and the others of 1.8.0. Since T-0022 the steps also expect the images that each model takes, and the options again after a
 model that Pi refused. Since T-0176 they expect the parts of the context. Since T-0161 the sessions that resume expect
 `--session-id`, and were recorded with `--session`, which reads the same file.
 
@@ -41,6 +43,9 @@ Its settings had `low` for every model and `high` for `xai/grok-4.5`. The record
 pictures were drawn for it: a red circle on white, and a yellow triangle on blue. Its list of models was cut to two, and
 its provider keeps its name.
 
+The two of commands come from the driver of this plugin and Claude Haiku 5.5, with `bash` as the only tool, and `codemode` in
+the second one.
+
 These things were replaced before the recordings were kept:
 
 - The paths of the machine became `/home/user/project`, `/home/user/.pi/agent` and
@@ -49,7 +54,8 @@ These things were replaced before the recordings were kept:
   Haiku 5.5.
 - The system message lost its sections and its list of tools, except in the three sessions from T-0176.
 - The `thinkingSignature` members, which hold encrypted reasoning, were removed.
-- In the three sessions of Claude Haiku 5.5 from T-0176, the instructions of the owner became a text of the same length, the
-  list of models was cut to two, and the `toolcall_delta` lines were removed, which the driver does not read.
+- In the three sessions of Claude Haiku 5.5 from T-0176, the instructions of the owner became a text of the same length.
+- In those three and the two of commands, the list of models was cut to two, and the `toolcall_delta` lines were removed,
+  which the driver does not read.
 
 Each `input` is a message that the driver sent and that Pi took when the session was recorded.

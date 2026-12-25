@@ -24,13 +24,25 @@ function end(toolName: string, parameters: JsonValue, isError = false) {
 }
 
 test("the title of a call says what the tool does, and names the tool when it is not known", async () => {
-	expect(await titleOf("bash", { command: "bun test\necho done" })).toMatchObject({
-		emit: { title: "Run bun test", category: "execute", locations: [] },
-	});
-
 	expect(await titleOf("ls", {})).toMatchObject({ emit: { title: "List .", category: "search" } });
 	expect(await titleOf("grep", { path: "src" })).toMatchObject({ emit: { title: "grep", locations: ["src"] } });
 	expect(await titleOf("deploy", null)).toMatchObject({ emit: { title: "deploy", category: "other" } });
+});
+
+test("a call that runs a command has the first line in its title and all of them in the command", async () => {
+	const command = "cd src\nbun test |\n\ttail -5\n";
+
+	expect(await titleOf("bash", { command, timeout: 60 })).toEqual({
+		emit: {
+			kind: "session/toolCall",
+			session: "session-1",
+			toolCall: "call",
+			title: "Run cd src",
+			command: { text: command },
+			category: "execute",
+			locations: [],
+		},
+	});
 });
 
 test("a tool that a script calls names the call of the script", async () => {
