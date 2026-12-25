@@ -69,7 +69,10 @@ export type ReplayedStep = {
 	readonly actions: ReadonlyArray<HostAction>;
 };
 
-/** What a plugin gives the host for a step: a run of the agent, actions, or an offer, with null for none yet. */
+/**
+ * What a plugin gives the host for a step: a run of the agent or actions, and in a listing an offer, what it writes to the
+ * agent, or null for neither.
+ */
 export type Outcome =
 	| {
 			readonly arguments: ReadonlyArray<string>;
@@ -79,6 +82,7 @@ export type Outcome =
 	  }
 	| ReadonlyArray<HostAction>
 	| AgentOffer
+	| { readonly write: ReadonlyArray<JsonValue> }
 	| null;
 
 /** A line of a recording is no step. */
@@ -189,9 +193,10 @@ function play(step: Step, host: TestHost, agent: string, session: string | undef
 	if (session === undefined) {
 		if (!("output" in step)) return Effect.die(new Error("a listing has only the output of the agent"));
 
-		const offer = host.listingOutput(agent, lineOf(step.output));
-
-		return Effect.map(offer, (found) => ({ actual: found ?? null, actions: [] }));
+		return Effect.map(host.listingOutput(agent, lineOf(step.output)), ({ offer, written }) => ({
+			actual: offer ?? (written.length > 0 ? { write: written } : null),
+			actions: [],
+		}));
 	}
 
 	return Effect.map(actionsFor(step, host, session), (actions) => ({ actual: actions, actions }));

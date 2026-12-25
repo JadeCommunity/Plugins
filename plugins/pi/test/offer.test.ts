@@ -17,7 +17,7 @@ async function offerAfter(...lines: JsonValue[]) {
 	await Effect.runPromise(host.listModels("pi"));
 
 	const offers = await Effect.runPromise(
-		Effect.forEach(lines, (line) => host.listingOutput("pi", JSON.stringify(line))),
+		Effect.forEach(lines, (line) => Effect.map(host.listingOutput("pi", JSON.stringify(line)), ({ offer }) => offer)),
 	);
 
 	return offers.findLast((offer) => offer !== undefined)?.models;

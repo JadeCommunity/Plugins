@@ -124,6 +124,12 @@ and calls `onMessage`. An agent changes without the plugin, so no line fails a c
 Name only the members that the driver reads. In the runner, decoding a line of Pi takes about 18 µs, of which `JSON.parse` is
 6, and a whole call for a piece of streamed text takes about 0.1 ms.
 
+### The models of an agent
+
+`offer` runs the agent once, without a session, for its models and permission modes. The host writes `messages` to it and
+gives each answer to `onMessage`. When the driver needs to know more, such as something about each model of a list,
+`Listing.send` asks for it. The run ends with the offer, and after 30 s without one.
+
 ### The state of a session
 
 `session` runs when a session starts or resumes. What it makes is the state of that session, such as a `Ref`, and the

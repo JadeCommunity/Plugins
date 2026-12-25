@@ -1,5 +1,6 @@
 import type { AgentOffer, ConfigurationOptionValue, Plan, PromptContent, QuestionAnswer } from "../contract/index.ts";
 import type { Detection } from "./detection.ts";
+import type { Listing } from "./listing.ts";
 import type { Programs } from "./programs.ts";
 import type { JsonValue, Session } from "./session.ts";
 import type { Scope } from "effect";
@@ -71,11 +72,14 @@ export type AgentSession<Message> = Run & {
 
 /** A run of the agent that lists its models and permission modes, before any session exists. */
 export type OfferRun<Message> = Run & {
-	/** The messages that the host writes to the agent, each as a line of JSON. It closes the input after them. */
+	/** The messages that the host writes to the agent when it starts, each as a line of JSON. */
 	readonly messages: ReadonlyArray<JsonValue>;
 
-	/** Reads a message of the agent. It gives the offer once it has read all of it, and nothing until then. */
-	readonly onMessage: (message: Message) => Effect.Effect<Option.Option<AgentOffer>>;
+	/**
+	 * Reads a message of the agent. It gives the offer once it has read all of it, which ends the run, and nothing until
+	 * then. `Listing.send` asks the agent for more.
+	 */
+	readonly onMessage: (message: Message) => Effect.Effect<Option.Option<AgentOffer>, never, Listing>;
 };
 
 /** What a plugin says about an agent. */
@@ -124,7 +128,7 @@ export type LineSession = {
 /** A listing whose messages are still lines. */
 export type LineOffer = {
 	readonly run: OfferRun<never>;
-	readonly onLine: (line: string) => Effect.Effect<Option.Option<AgentOffer>>;
+	readonly onLine: (line: string) => Effect.Effect<Option.Option<AgentOffer>, never, Listing>;
 };
 
 /** An agent as the host calls it: its messages are lines, and its settings are not decoded. */

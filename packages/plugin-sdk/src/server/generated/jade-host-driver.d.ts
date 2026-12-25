@@ -1,4 +1,4 @@
-/** @module Interface jade:host/driver@0.6.0 **/
+/** @module Interface jade:host/driver@0.7.0 **/
 /**
  * Starts or resumes a session. The host calls it before it starts the
  * agent's process, and starts the process with what it returns.
@@ -26,17 +26,18 @@ export function onExit(session: string, code: number | undefined): Array<Action>
  * 
  * The host starts the program of the manifest as it does for a session,
  * with the variables and the settings of the person, in an empty folder.
- * It writes the input of the listing, closes the input, and calls
- * `on-listing-output` with each line that the agent writes, until the
- * driver returns the offer, the agent exits or a time limit passes.
+ * It writes the input of the listing, and calls `on-listing-output` with
+ * each line that the agent writes, until the driver returns the offer, the
+ * agent exits or a time limit passes. The agent's standard input stays open
+ * until then.
  */
 export function listModels(agent: string, settings: Array<Setting>): Listing;
 /**
  * Translates a line that `agent` wrote during a listing, without the
- * line feed. Returns what the agent offers, as the JSON of `AgentOffer`,
- * once it has read all of it, and nothing for any other line.
+ * line feed. Returns more to write to the agent, or what the agent offers
+ * once the driver has read all of it, and nothing for any other line.
  */
-export function onListingOutput(agent: string, line: string): string | undefined;
+export function onListingOutput(agent: string, line: string): ListingAnswer | undefined;
 export type Setting = import('./jade-host-settings.js').Setting;
 /**
  * A model that the person picked for a new session (T-0078).
@@ -132,10 +133,30 @@ export interface Listing {
    */
   environment: Array<Variable>,
   /**
-   * The bytes that the host writes to the agent's standard input. The
-   * host closes the input after them.
+   * The bytes that the host writes to the agent's standard input when it
+   * starts.
    */
   input: Uint8Array,
+}
+/**
+ * What the driver wants after a line of a listing.
+ */
+export type ListingAnswer = ListingAnswerWrite | ListingAnswerOffer;
+/**
+ * Writes the bytes to the agent's standard input, as they are, so that
+ * the agent says more (T-0177).
+ */
+export interface ListingAnswerWrite {
+  tag: 'write',
+  val: Uint8Array,
+}
+/**
+ * What the agent offers, as the JSON of `AgentOffer`. It ends the
+ * listing.
+ */
+export interface ListingAnswerOffer {
+  tag: 'offer',
+  val: string,
 }
 /**
  * The person's answer to a permission request.

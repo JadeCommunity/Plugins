@@ -11,7 +11,9 @@ import { answerTo, refusalOf, testEverywhere } from "./support.ts";
 const list = Effect.fnUntraced(function* (host: TestHost.TestHost, ...messages: JsonValue[]) {
 	yield* host.listModels("claude-code");
 
-	return yield* Effect.forEach(messages, (message) => host.listingOutput("claude-code", JSON.stringify(message)));
+	return yield* Effect.forEach(messages, (message) => {
+		return Effect.map(host.listingOutput("claude-code", JSON.stringify(message)), ({ offer }) => offer);
+	});
 });
 
 testEverywhere("the offer has the modes of Jade, and the default of the person as Claude Code tells it", (host) => {

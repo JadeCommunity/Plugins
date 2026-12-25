@@ -6,7 +6,8 @@ import type {
 	Action,
 	Command,
 	Launch,
-	Listing,
+	ListingAnswer,
+	Listing as ListingRun,
 	SessionStart,
 	Setting,
 	Variable,
@@ -19,6 +20,7 @@ import { Cause, Context, Effect, Exit, Logger, Option, Schema, Scope } from "eff
 
 import { ConfigurationOptionValue, Plan, PromptContent, QuestionAnswer } from "../contract/index.ts";
 import { SignIn, Support } from "./detection.ts";
+import { Listing } from "./listing.ts";
 import { pluginLogger } from "./log.ts";
 import { makePrograms, Programs } from "./programs.ts";
 import { Session } from "./session.ts";
@@ -37,8 +39,8 @@ export type Server = {
 		onOutput(session: string, line: string): Answer<Action[]>;
 		onCommand(session: string, command: Command): Answer<Action[]>;
 		onExit(session: string, code: number | undefined): Answer<Action[]>;
-		listModels(agent: string, settings: Setting[]): Answer<Listing>;
-		onListingOutput(agent: string, line: string): Answer<string | undefined>;
+		listModels(agent: string, settings: Setting[]): Answer<ListingRun>;
+		onListingOutput(agent: string, line: string): Answer<ListingAnswer | undefined>;
 	};
 };
 
@@ -158,7 +160,7 @@ export function serve(plugin: Plugin, host: HostPrograms, overrides: Context.Con
 						return {
 							arguments: [...offer.run.arguments],
 							environment: variables(offer.run.environment),
-							input: encoder.encode(offer.run.messages.map(lineOf).join("")),
+							input: linesOf(offer.run.messages),
 						};
 					}),
 				);
@@ -166,7 +168,15 @@ export function serve(plugin: Plugin, host: HostPrograms, overrides: Context.Con
 
 			onListingOutput: (agent, line) => {
 				return answer(
-					Effect.suspend(() => offers.get(agent)?.onLine(line) ?? Effect.succeedNone).pipe(Effect.map(offerOf)),
+					Effect.suspend(() => {
+						const written: JsonValue[] = [];
+						const send = (message: JsonValue) => Effect.sync(() => void written.push(message));
+
+						return (offers.get(agent)?.onLine(line) ?? Effect.succeedNone).pipe(
+							Effect.provideService(Listing, Listing.of({ send })),
+							Effect.map((offer) => listingAnswerOf(offer, written)),
+						);
+					}),
 				);
 			},
 		},
@@ -292,8 +302,17 @@ function variables(environment: Readonly<Record<string, string>> = {}): Variable
 	return Object.entries(environment).map(([name, value]) => ({ name, value }));
 }
 
-function offerOf(offer: Option.Option<AgentOffer>): string | undefined {
-	return Option.getOrUndefined(Option.map(offer, (value) => JSON.stringify(value)));
+function linesOf(messages: ReadonlyArray<JsonValue>): Uint8Array {
+	return encoder.encode(messages.map(lineOf).join(""));
+}
+
+function listingAnswerOf(
+	offer: Option.Option<AgentOffer>,
+	written: ReadonlyArray<JsonValue>,
+): ListingAnswer | undefined {
+	if (Option.isSome(offer)) return { tag: "offer", val: JSON.stringify(offer.value) };
+
+	return written.length === 0 ? undefined : { tag: "write", val: linesOf(written) };
 }
 
 function statusOf({ version, signIn, support }: Detection): Status {
