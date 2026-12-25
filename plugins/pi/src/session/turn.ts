@@ -9,8 +9,8 @@ export class Turn extends Context.Service<
 	{
 		readonly start: Effect.Effect<void>;
 
-		/** Ends the turn, when one runs. */
-		readonly end: (reason: StopReason) => Effect.Effect<void>;
+		/** Ends the turn, when one runs. A turn that failed has no reason. */
+		readonly end: (reason: StopReason | undefined) => Effect.Effect<void>;
 
 		/** Ends the turn of a prompt that Pi never got. */
 		readonly endWithoutRun: Effect.Effect<void>;
