@@ -57,6 +57,9 @@ export type StartOptions = {
 	readonly settings?: SettingValues;
 };
 
+/** What a plugin does for a line of a listing: it gives the offer, or writes to the agent, or neither. */
+export type ListingStep = { readonly offer?: AgentOffer; readonly written: ReadonlyArray<JsonValue> };
+
 /** One entry of the log of the plugin. */
 export type LogEntry = { readonly level: LogLevel; readonly text: string };
 
@@ -81,8 +84,8 @@ export type TestHost = {
 		settings?: SettingValues,
 	) => Effect.Effect<HostRun & { readonly input: ReadonlyArray<JsonValue> }, PluginFailed>;
 
-	/** The agent wrote a line during a listing. It gives the offer once the plugin has it. */
-	readonly listingOutput: (agent: string, line: string) => Effect.Effect<AgentOffer | undefined, PluginFailed>;
+	/** The agent wrote a line during a listing. */
+	readonly listingOutput: (agent: string, line: string) => Effect.Effect<ListingStep, PluginFailed>;
 
 	/** Stops the wall clock of the plugin at a time, in milliseconds since the Unix epoch. */
 	readonly setTime: (milliseconds: number) => void;
@@ -183,7 +186,11 @@ function makeTestHost({ agents, driver }: Server, { log, setTime }: Surroundings
 		listingOutput: (agent, line) => {
 			return Effect.map(
 				call(() => driver.onListingOutput(agent, line)),
-				(offer): AgentOffer | undefined => (offer === undefined ? undefined : JSON.parse(offer)),
+				(answer): ListingStep => {
+					if (answer?.tag === "offer") return { offer: JSON.parse(answer.val), written: [] };
+
+					return { written: answer === undefined ? [] : linesOf(answer.val) };
+				},
 			);
 		},
 

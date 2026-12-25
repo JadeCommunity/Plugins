@@ -2,11 +2,11 @@ import { expect, test } from "bun:test";
 
 import { Effect, Option, Ref } from "effect";
 
-import { Agent, Plugin } from "../../src/server/index.ts";
+import { Agent, Listing, Plugin } from "../../src/server/index.ts";
 import { serve } from "../../src/server/serve.ts";
 import { detect, Message, noPrograms, say } from "./support.ts";
 
-/** An agent that says its models one by one and ends with `work`. */
+/** An agent that says its models one by one and ends with `work`. The driver asks for more about each one. */
 const { driver } = serve(
 	Plugin.make({
 		agents: [
@@ -23,7 +23,14 @@ const { driver } = serve(
 							environment: { QUIET: "1" },
 							messages: [{ type: "models" }, { type: "end" }],
 							onMessage: Effect.fnUntraced(function* (message) {
-								if (message.type === "say") yield* Ref.update(names, (last) => [...last, message.text]);
+								const listing = yield* Listing;
+
+								yield* listing.send({ type: "more" });
+
+								if (message.type === "say") {
+									yield* Ref.update(names, (last) => [...last, message.text]);
+									yield* listing.send(message.text);
+								}
 
 								if (message.type !== "work") return Option.none();
 
@@ -46,22 +53,20 @@ test("a listing gives the run of the agent, with its messages as lines", () => {
 	});
 });
 
-test("the offer comes once the driver read all of it, and a new listing starts from nothing", async () => {
-	const offers: Array<string | undefined> = [];
-
+test("the driver writes to the agent until it gives the offer, and a new listing starts from nothing", async () => {
 	for (const name of ["small", "large"]) {
 		await driver.listModels("test", []);
 
-		for (const line of ["not JSON", say(name), '{"type":"work"}'])
-			offers.push(await driver.onListingOutput("test", line));
-	}
+		expect(await driver.onListingOutput("test", "not JSON")).toBeUndefined();
 
-	expect(offers).toEqual([
-		undefined,
-		undefined,
-		'{"models":[{"name":"small","value":"small"}]}',
-		undefined,
-		undefined,
-		'{"models":[{"name":"large","value":"large"}]}',
-	]);
+		expect(await driver.onListingOutput("test", say(name))).toEqual({
+			tag: "write",
+			val: new TextEncoder().encode(`{"type":"more"}\n"${name}"\n`),
+		});
+
+		expect(await driver.onListingOutput("test", '{"type":"work"}')).toEqual({
+			tag: "offer",
+			val: `{"models":[{"name":"${name}","value":"${name}"}]}`,
+		});
+	}
 });

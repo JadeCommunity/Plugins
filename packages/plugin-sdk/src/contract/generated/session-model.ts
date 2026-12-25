@@ -295,7 +295,44 @@ export type ContentBlock =
 	/** Text that the person or the agent wrote. */
 	| ({ readonly type: "text" } & TextContent)
 	/** The reasoning that an agent shows while it works. */
-	| ({ readonly type: "thinking" } & TextContent);
+	| ({ readonly type: "thinking" } & ThinkingContent);
+
+/** A part of what the context of a session holds (T-0176). */
+export type ContextPart = {
+	/**
+	 * Whether the tokens are an estimate, because the agent does not count this
+	 * part. Left out when it is false.
+	 */
+	readonly estimated?: boolean;
+	readonly kind: ContextPartKind;
+	/**
+	 * The name of the part, for the person, in the words of the agent. A part
+	 * of the kind `other` has one, and so does a part of a kind that a later
+	 * version adds, so that a client can show a part whose kind it does not
+	 * know.
+	 */
+	readonly name?: string;
+	readonly tokens: number;
+};
+
+/** What a part of the context of a session holds (T-0176). */
+export type ContextPartKind =
+	/** The prompt of the system, without what has a kind of its own. */
+	| "systemPrompt"
+	/** The tools that the agent has without an MCP server. */
+	| "systemTools"
+	/** The tools of MCP servers. */
+	| "mcpTools"
+	/** The files with instructions for the agent, such as `AGENTS.md` and `CLAUDE.md`, with those that the person has for every project. */
+	| "projectInstructions"
+	/** The list of skills that the agent can load. */
+	| "skills"
+	/** What the person and the agent wrote, with the thoughts of the agent. */
+	| "messages"
+	/** The tool calls and what the tools gave. */
+	| "toolUses"
+	/** Anything else, which the name of the part says. */
+	| "other";
 
 /** An amount of money. */
 export type Cost = {
@@ -335,7 +372,8 @@ export type ImageSupport = {
  *
  * A chunk appends to the message. When the last block of the message has the
  * same type as the chunk, and both are text or thinking, the chunk's text
- * goes at the end of that block. Otherwise the chunk becomes a new block.
+ * goes at the end of that block, and a thought takes the end time of the chunk.
+ * Otherwise the chunk becomes a new block. `ContentBlock::append_to` does it.
  */
 export type MessageChunk = {
 	readonly content: ContentBlock;
@@ -516,6 +554,30 @@ export type TextInput = {
 };
 
 /**
+ * The reasoning that an agent shows while it works, with the time that it took
+ * (T-0181).
+ *
+ * The host keeps the times, so a session that is opened again still has them. A
+ * thought that came whole, or from a host of before, has none.
+ */
+export type ThinkingContent = {
+	/**
+	 * When the last piece of the thought came. While the agent thinks, it grows
+	 * with each piece.
+	 */
+	readonly endedAt?: Timestamp;
+	/**
+	 * When the agent started to think. A driver gives it with the first piece
+	 * when its agent says so, because a provider can hold the text back until
+	 * much of the thought is done. The host takes the time of the first piece
+	 * otherwise.
+	 */
+	readonly startedAt?: Timestamp;
+	/** The text of the thought, in Markdown. */
+	readonly text: string;
+};
+
+/**
  * A moment in time, as the number of milliseconds since the Unix epoch, in
  * UTC.
  */
@@ -539,6 +601,8 @@ export type ToolCallCategory =
 	| "think"
 	/** Fetches something from the network. */
 	| "fetch"
+	/** Only runs other tools, as a script that calls them. Each of them is a tool call of its own, whose `parent` is this one (T-0181). */
+	| "runTools"
 	/** Anything else. */
 	| "other";
 
@@ -563,13 +627,15 @@ export type ToolCallStatus =
  * (D-0040). The first update of an identifier adds the tool call.
  *
  * A field left out stays as it was. On a new tool call it takes its default:
- * an empty title, the category `other`, the status `pending`, and no content or
- * locations. A field given replaces the old value.
+ * no parent, an empty title, the category `other`, the status `pending`, and no
+ * content or locations. A field given replaces the old value.
  */
 export type ToolCallUpdate = {
 	readonly category?: ToolCallCategory;
 	readonly content?: ReadonlyArray<ContentBlock>;
 	readonly locations?: ReadonlyArray<string>;
+	/** The tool call that this one runs in, as in `ToolCall`. */
+	readonly parent?: ToolCallIdentifier;
 	readonly status?: ToolCallStatus;
 	readonly title?: string;
 	/** The tool call that the update adds or changes. */
@@ -585,6 +651,12 @@ export type Usage = {
 	readonly contextWindow?: number;
 	/** What the session cost so far. */
 	readonly cost?: Cost;
+	/**
+	 * What the tokens of `used_tokens` are, in the order of the driver. Their
+	 * tokens add up to it, and each kind besides `other` comes at most once.
+	 * Empty when the agent does not say it, or not yet (T-0176).
+	 */
+	readonly parts?: ReadonlyArray<ContextPart>;
 	/** The tokens that the context of the session holds. */
 	readonly usedTokens?: number;
 };

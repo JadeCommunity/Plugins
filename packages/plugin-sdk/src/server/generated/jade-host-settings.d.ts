@@ -1,4 +1,4 @@
-/** @module Interface jade:host/settings@0.6.0 **/
+/** @module Interface jade:host/settings@0.7.0 **/
 /**
  * The value of a setting. The case is the type that the manifest declares.
  */

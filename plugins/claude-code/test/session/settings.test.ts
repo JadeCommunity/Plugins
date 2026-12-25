@@ -62,9 +62,9 @@ testEverywhere("the settings of the person give the listing the effort and nothi
 		];
 
 		const nothing = yield* host.listingOutput("claude-code", JSON.stringify(answerTo("jade-settings", settings)));
-		const offer = yield* host.listingOutput("claude-code", JSON.stringify(answerTo("jade-1", { models })));
+		const { offer } = yield* host.listingOutput("claude-code", JSON.stringify(answerTo("jade-1", { models })));
 
-		expect(nothing).toBeUndefined();
+		expect(nothing).toEqual({ written: [] });
 		expect(offer?.models.map(({ value, defaultEffort }) => [value, defaultEffort])).toEqual([
 			["large", "low"],
 			["small", undefined],
