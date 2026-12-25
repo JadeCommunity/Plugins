@@ -1,12 +1,10 @@
 import type { ControlRequest } from "../requests.ts";
 import type { Known } from "./known.ts";
-import type {
-	ConfigurationOption,
-	ConfigurationOptionCategory,
-	ConfigurationOptionChoice,
-} from "@jade/plugin-sdk/contract";
+import type { ConfigurationOption } from "@jade/plugin-sdk/contract";
 
-import { effortChoice, modelChoice } from "../models.ts";
+import { choiceOf, selectOption } from "@jade/plugin-sdk/contract";
+
+import { modelChoice } from "../models.ts";
 import { permissionModes } from "../modes.ts";
 import { setEffort, setModel, setPermissionMode } from "../requests.ts";
 
@@ -30,7 +28,7 @@ export function optionsOf({ models, model, effort, permissionMode }: Known): Con
 
 	const options: ConfigurationOption[] = [];
 
-	if (model !== undefined) options.push(select("model", "Model", "model", model, models.map(modelChoice)));
+	if (model !== undefined) options.push(selectOption("model", "Model", "model", model, models.map(modelChoice)));
 
 	const levels = models.find(({ value }) => value === model)?.supportedEffortLevels ?? [];
 
@@ -38,21 +36,13 @@ export function optionsOf({ models, model, effort, permissionMode }: Known): Con
 		// The option shows the effort that holds, also when the model does not list it.
 		const offered = levels.includes(effort) ? levels : [...levels, effort];
 
-		options.push(select("effort", "Effort", "thinkingLevel", effort, offered.map(effortChoice)));
+		options.push(selectOption("effort", "Effort", "thinkingLevel", effort, offered.map(choiceOf)));
 	}
 
 	if (permissionMode !== undefined)
-		options.push(select("permissionMode", "Permission mode", "mode", permissionMode, permissionModes(permissionMode)));
+		options.push(
+			selectOption("permissionMode", "Permission mode", "mode", permissionMode, permissionModes(permissionMode)),
+		);
 
 	return options;
-}
-
-function select(
-	identifier: OptionIdentifier,
-	name: string,
-	category: ConfigurationOptionCategory,
-	currentValue: string,
-	choices: ReadonlyArray<ConfigurationOptionChoice>,
-): ConfigurationOption {
-	return { identifier, name, category, control: { type: "select", currentValue, choices } };
 }

@@ -1,7 +1,8 @@
 import type { ToolInput } from "../messages.ts";
 import type { ToolCallCategory } from "@jade/plugin-sdk/contract";
 
-import { textIn } from "./input.ts";
+import { textsOf } from "@jade/plugin-sdk/contract";
+
 import { questionTool } from "./questions.ts";
 
 /**
@@ -14,19 +15,21 @@ export function isHidden(name: string): boolean {
 	return hiddenTools.has(name);
 }
 
+type Texts = ReturnType<typeof textsOf>;
+
 /** How the calls of a tool show. */
 type Appearance = {
 	readonly category: ToolCallCategory;
 
 	/** The title of a call, or nothing when its input does not have what the title needs. */
-	readonly title: (input: ToolInput) => string | undefined;
+	readonly title: (input: Texts) => string | undefined;
 
 	/** The member of the input with the file or the folder of the call. */
 	readonly location?: string;
 };
 
 const appearances = new Map<string, Appearance>([
-	["Bash", { category: "execute", title: (input) => textIn(input, "description") ?? textIn(input, "command") }],
+	["Bash", { category: "execute", title: ({ description, command }) => description ?? command }],
 	["Read", { category: "read", title: titled("Read", "file_path"), location: "file_path" }],
 	["Write", { category: "edit", title: titled("Write", "file_path"), location: "file_path" }],
 	["Edit", { category: "edit", title: titled("Edit", "file_path"), location: "file_path" }],
@@ -39,37 +42,31 @@ const appearances = new Map<string, Appearance>([
 	["TaskUpdate", { category: "think", title: taskUpdateTitle }],
 ]);
 
-const otherTool: Appearance = { category: "other", title: (input) => textIn(input, "description") };
+const otherTool: Appearance = { category: "other", title: ({ description }) => description };
 
 /** What a tool call is, for the person. A call without a title has the name of its tool. */
 export function describe(name: string, input: ToolInput) {
 	const { category, title, location } = appearances.get(name) ?? otherTool;
-	const path = location === undefined ? undefined : textIn(input, location);
+	const texts = textsOf(input);
+	const path = location === undefined ? undefined : texts[location];
 
-	return { title: title(input) ?? name, category, locations: path === undefined ? [] : [path] };
+	return { title: title(texts) ?? name, category, locations: path === undefined ? [] : [path] };
 }
 
 /** What a request for the permission to use a tool asks. It shows the whole command, which its description would hide. */
 export function permissionTitle(name: string, input: ToolInput): string {
-	const command = name === "Bash" ? textIn(input, "command") : undefined;
+	const command = name === "Bash" ? textsOf(input).command : undefined;
 
 	return command === undefined ? describe(name, input).title : `Run ${command}`;
 }
 
 /** A title with a verb and the member of the input that the call is about. */
 function titled(verb: string, member: string): Appearance["title"] {
-	return (input) => {
-		const subject = textIn(input, member);
-
-		return subject === undefined ? undefined : `${verb} ${subject}`;
-	};
+	return ({ [member]: subject }) => (subject === undefined ? undefined : `${verb} ${subject}`);
 }
 
-function taskUpdateTitle(input: ToolInput): string | undefined {
-	const task = textIn(input, "taskId");
-	const status = textIn(input, "status");
+function taskUpdateTitle({ taskId, status }: Texts): string | undefined {
+	if (taskId === undefined) return undefined;
 
-	if (task === undefined) return undefined;
-
-	return status === undefined ? `Update task #${task}` : `Mark task #${task} as ${status.replaceAll("_", " ")}`;
+	return status === undefined ? `Update task #${taskId}` : `Mark task #${taskId} as ${status.replaceAll("_", " ")}`;
 }

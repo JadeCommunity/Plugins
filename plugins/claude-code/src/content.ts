@@ -1,10 +1,7 @@
-import type { MessageOf } from "./messages.ts";
+import type { MessageOf, ToolResult } from "./messages.ts";
 import type { ContentBlock } from "@jade/plugin-sdk/contract";
 
-import { Option, Predicate, Schema } from "effect";
-
-import { ToolResult } from "./messages.ts";
-import { textIn } from "./tools/input.ts";
+import { Predicate } from "effect";
 
 type MessageContent = NonNullable<MessageOf<"assistant">["message"]["content"]>;
 
@@ -30,20 +27,7 @@ export function pieceContent(delta: Delta): ContentBlock | undefined {
 	return undefined;
 }
 
-const readToolResult = Schema.decodeUnknownOption(ToolResult);
-
-/** The results of tools in the content of a `user` message. */
-export function toolResults(content: MessageOf<"user">["message"]["content"]): ToolResult[] {
-	if (!Array.isArray(content)) return [];
-
-	return content.flatMap((block) => Option.toArray(readToolResult(block)));
-}
-
 /** The text that a tool gave. */
 export function resultText({ content = "" }: ToolResult): string {
-	if (Predicate.isString(content)) return content;
-
-	if (!Array.isArray(content)) return "";
-
-	return content.flatMap((block) => textIn(block, "text") ?? []).join("\n");
+	return Predicate.isString(content) ? content : content.map(({ text }) => text).join("\n");
 }

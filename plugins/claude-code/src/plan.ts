@@ -1,7 +1,13 @@
 import type { ToolInput } from "./messages.ts";
 import type { Plan, PlanEntry } from "@jade/plugin-sdk/contract";
 
-import { itemsIn, memberOf, textIn } from "./tools/input.ts";
+import { itemsThatFit, textsOf, whenFits } from "@jade/plugin-sdk/contract";
+import { Option, Schema } from "effect";
+
+/** The input of `TodoWrite`. */
+const readTodos = Schema.decodeUnknownOption(
+	Schema.Struct({ todos: itemsThatFit(Schema.Struct({ content: Schema.String, status: whenFits(Schema.String) })) }),
+);
 
 /**
  * The plan that the host stored for the session, so that what Claude Code changes of its earlier tasks applies (D-0098).
@@ -19,9 +25,9 @@ export function restorePlan({ entries }: Plan): Plan {
 
 /** The plan after Claude Code called a tool, or nothing when the call changes none. `TodoWrite` has the whole list. */
 export function planOfCall(name: string, input: ToolInput): Plan | undefined {
-	if (name !== "TodoWrite" || !Array.isArray(memberOf(input, "todos"))) return undefined;
+	const list = name === "TodoWrite" ? Option.getOrUndefined(readTodos(input)) : undefined;
 
-	return { entries: itemsIn(input, "todos").flatMap(todoEntry) };
+	return list && { entries: list.todos.map(({ content, status }) => entryOf(content, statusOf(status))) };
 }
 
 /**
@@ -37,7 +43,7 @@ export function planAfter(plan: Plan, name: string, input: ToolInput, result: st
 }
 
 function withTask({ entries }: Plan, input: ToolInput, result: string): Plan | undefined {
-	const subject = textIn(input, "subject");
+	const { subject } = textsOf(input);
 
 	if (subject === undefined) return undefined;
 
@@ -48,9 +54,8 @@ function withTask({ entries }: Plan, input: ToolInput, result: string): Plan | u
 }
 
 function withChange({ entries }: Plan, input: ToolInput): Plan | undefined {
-	const task = textIn(input, "taskId");
-	const status = textIn(input, "status");
-	const position = task === undefined ? -1 : entries.findIndex(({ identifier }) => identifier === task);
+	const { taskId, status, subject } = textsOf(input);
+	const position = taskId === undefined ? -1 : entries.findIndex(({ identifier }) => identifier === taskId);
 	const entry = entries[position];
 
 	if (entry === undefined) return undefined;
@@ -59,17 +64,11 @@ function withChange({ entries }: Plan, input: ToolInput): Plan | undefined {
 
 	const changed = {
 		...entry,
-		content: textIn(input, "subject") ?? entry.content,
+		content: subject ?? entry.content,
 		status: status === undefined ? entry.status : statusOf(status),
 	};
 
 	return { entries: entries.with(position, changed) };
-}
-
-function todoEntry(todo: ToolInput): PlanEntry[] {
-	const content = textIn(todo, "content");
-
-	return content === undefined ? [] : [entryOf(content, statusOf(textIn(todo, "status")))];
 }
 
 /** Claude Code has no priorities, so every entry has the one in the middle. */

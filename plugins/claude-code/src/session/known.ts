@@ -1,6 +1,6 @@
 import type { ControlAnswer, Model } from "../messages.ts";
 
-import { modelsIn, permissionModeIn } from "../answers.ts";
+import { initialized } from "../answers.ts";
 import { defaultModel } from "../models.ts";
 
 /** What the driver knows about the model, the effort and the permission mode of a session. */
@@ -15,11 +15,11 @@ export type Known = {
 
 /** Takes the answer to `initialize`. A model that Claude Code does not list gives way to its default. */
 export function withAnswer(known: Known, response: ControlAnswer["response"]): Known {
-	const models = modelsIn(response);
+	const { models, permissionMode } = initialized(response);
 	const find = (value: string | undefined) => models.find((model) => model.value === value);
 	const model = find(known.model) ?? find(defaultModel) ?? models[0];
 
-	return { ...known, models, model: model?.value, permissionMode: permissionModeIn(response) };
+	return { ...known, models, model: model?.value, permissionMode };
 }
 
 /** Takes the model that Claude Code names by its full name. More than one choice can stand for the same model. */

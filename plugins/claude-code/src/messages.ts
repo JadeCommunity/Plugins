@@ -1,10 +1,5 @@
-import { openUnion } from "@jade/plugin-sdk/contract";
+import { itemsThatFit, maybe, openUnion, whenFits } from "@jade/plugin-sdk/contract";
 import { Schema } from "effect";
-
-/** A member that Claude Code leaves out, or writes as null, when it has nothing to say. */
-function maybe<Value extends Schema.Constraint>(value: Value) {
-	return Schema.optionalKey(Schema.NullOr(value));
-}
 
 /** The input of a tool, which depends on the tool. */
 const ToolInput = Schema.Json;
@@ -63,6 +58,19 @@ const ControlAnswer = Schema.Struct({
 
 export type ControlAnswer = typeof ControlAnswer.Type;
 
+/** The result of a tool call, in the content of a `user` message. */
+const ToolResult = Schema.Struct({
+	type: Schema.Literal("tool_result"),
+	tool_use_id: Schema.String,
+
+	/** A text, or a list of blocks, of which some have a text. */
+	content: whenFits(Schema.Union([Schema.String, itemsThatFit(Schema.Struct({ text: Schema.String }))])),
+
+	is_error: whenFits(Schema.Boolean),
+});
+
+export type ToolResult = typeof ToolResult.Type;
+
 /** The tool call of the subagent that wrote the message, and nothing for a message of the session itself. */
 const subagent = { parent_tool_use_id: maybe(Schema.String) };
 
@@ -88,10 +96,13 @@ export const ClaudeMessage = openUnion("type", {
 		error: maybe(Schema.String),
 	},
 
-	/** What the model gets from the side of the person: a text, or a list with the results of tools. */
+	/**
+	 * What the model gets from the side of the person: a text, or a list with the results of tools. A block that does not fit
+	 * is left out alone, so that a tool call ends also when a later version changes another one.
+	 */
 	user: {
 		...subagent,
-		message: Schema.Struct({ content: Schema.optionalKey(Schema.Json) }),
+		message: Schema.Struct({ content: whenFits(itemsThatFit(ToolResult)) }),
 	},
 
 	/** A piece of a message of the model. */
@@ -121,24 +132,8 @@ export type MessageOf<Kind extends ClaudeMessage["type"]> = Extract<ClaudeMessag
 /** A request for the permission to use a tool. */
 export type ToolRequest = Extract<typeof ControlRequest.Type, { readonly subtype: "can_use_tool" }>;
 
-/**
- * The result of a tool call, in the content of a `user` message. The driver reads each one alone, so that a tool call
- * ends also when a later version changes another block.
- */
-export const ToolResult = Schema.Struct({
-	type: Schema.Literal("tool_result"),
-	tool_use_id: Schema.String,
-
-	/** A text, or a list of blocks. */
-	content: Schema.optionalKey(Schema.Json),
-
-	is_error: Schema.optionalKey(Schema.Json),
-});
-
-export type ToolResult = typeof ToolResult.Type;
-
 /** A model that Claude Code offers. */
-export const Model = Schema.Struct({
+const Model = Schema.Struct({
 	value: Schema.String,
 	displayName: maybe(Schema.String),
 	description: maybe(Schema.String),
@@ -151,11 +146,11 @@ export const Model = Schema.Struct({
 
 export type Model = typeof Model.Type;
 
-/** The models in the answer to `initialize`. */
-export const InitializeAnswer = Schema.Struct({ models: Schema.Array(Model) });
-
-/** The permission mode in the answer to `initialize`. */
-export const PermissionModeAnswer = Schema.Struct({ current_permission_mode: Schema.String });
+/** The answer to `initialize`: the models, in the order of Claude Code, and the permission mode that it started in. */
+export const InitializeAnswer = Schema.Struct({
+	models: whenFits(Schema.Array(Model)),
+	current_permission_mode: whenFits(Schema.String),
+});
 
 /** What the context holds, in the answer to `get_context_usage`. */
 export const ContextAnswer = Schema.Struct({
