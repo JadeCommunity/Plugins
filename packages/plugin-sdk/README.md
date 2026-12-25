@@ -112,6 +112,13 @@ therefore publishes the options again when the agent refuses it.
 The host checked the bytes of an image: they are of its media type and at most 8 MiB. A prompt takes at most 12 MiB as
 JSON, and that fits in the memory of a plugin with the copies that `JSON.stringify` and `session.send` make.
 
+### The context
+
+A driver says with `session/usage` how many tokens the context holds, and with its `parts` what they are, such as the
+messages or the tools. The parts have to add up to `usedTokens`. `fitParts` of `@jade/plugin-sdk/contract` shares a total
+out among parts of which the driver knows only the proportion. A part whose tokens the agent did not count says
+`estimated: true`. For something that no kind fits, there is the kind `other` with a name.
+
 ### Tools inside tools
 
 A tool call that runs inside another one names it with `parent`, such as a tool that a script calls or one of a subagent.

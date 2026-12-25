@@ -1,5 +1,4 @@
-import type { ConversationMessage, Usage } from "../messages.ts";
-import type { Configuration } from "./configuration.ts";
+import type { ConversationMessage } from "../messages.ts";
 import type { Notices } from "./notices.ts";
 import type { StopReason } from "@jade/plugin-sdk/contract";
 
@@ -14,33 +13,14 @@ export type Conversation = Effect.Success<ReturnType<typeof makeConversation>>;
 /** How the last message of the assistant ended: its stop reason as Pi names it, and its error. */
 type Ending = { readonly stopReason?: string | null | undefined; readonly error?: string | null | undefined };
 
-/** Makes the messages of the assistant in a session, with its usage and its errors. */
-export const makeConversation = Effect.fnUntraced(function* (configuration: Configuration, notices: Notices) {
+/** Makes the messages of the assistant in a session, with its errors. */
+export const makeConversation = Effect.fnUntraced(function* (notices: Notices) {
 	const session = yield* Session;
 
 	/** The identifier of the message that streams now. */
 	const streaming = yield* Ref.make(Option.none<string>());
 
 	const ending = yield* Ref.make<Ending>({});
-
-	/** What the session cost so far, in dollars. */
-	const cost = yield* Ref.make(0);
-
-	/** The usage of the session after a message. A message without tokens, such as one that failed, says nothing new. */
-	const publishUsage = Effect.fnUntraced(function* ({ totalTokens = 0, cost: messageCost }: Usage) {
-		if (totalTokens === 0) return;
-
-		const amount = yield* Ref.updateAndGet(cost, (last) => last + (messageCost?.total ?? 0));
-
-		yield* session.publish({
-			kind: "session/usage",
-			usage: {
-				usedTokens: totalTokens,
-				contextWindow: yield* configuration.contextWindow,
-				cost: amount > 0 ? { amount, currency: "USD" } : undefined,
-			},
-		});
-	});
 
 	/** When the thought started whose text has not come yet, in milliseconds since the Unix epoch. */
 	const thinkingSince = yield* Ref.make<number | undefined>(undefined);
@@ -94,8 +74,6 @@ export const makeConversation = Effect.fnUntraced(function* (configuration: Conf
 					content,
 				});
 			}
-
-			if (message.usage) yield* publishUsage(message.usage);
 
 			yield* Ref.set(ending, {
 				stopReason: message.stopReason,

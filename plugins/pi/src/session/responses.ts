@@ -1,6 +1,7 @@
 import type { MessageOf } from "../messages.ts";
 import type { Commands } from "./commands.ts";
 import type { Configuration } from "./configuration.ts";
+import type { ContextUsage } from "./context-usage.ts";
 import type { Notices } from "./notices.ts";
 import type { Turn } from "./turn.ts";
 
@@ -11,8 +12,10 @@ import {
 	AvailableCommands,
 	AvailableModels,
 	AvailableThinkingLevels,
+	ContextMessages,
 	Model,
 	PromptOutcome,
+	SessionStatistics,
 	State,
 } from "../messages.ts";
 
@@ -21,6 +24,7 @@ type Response = MessageOf<"response">;
 type Parts = {
 	readonly commands: Commands;
 	readonly configuration: Configuration;
+	readonly contextUsage: ContextUsage["Service"];
 	readonly notices: Notices;
 	readonly turn: Turn;
 };
@@ -35,8 +39,12 @@ const noProviderError = "No API key found";
 const signInHint =
 	"Pi has no model provider set up. Sign in on the host: run `pi` and use /login, or add a provider to models.json in Pi's configuration folder, then refresh the agents.";
 
+/** The commands that the person asked nothing of. Without an answer, the usage of the session says less. */
+const commandsOfTheUsage = new Set(["get_messages", "get_session_stats"]);
+
 /** Makes the function that takes the answers of Pi to the commands of the driver. */
-export const makeResponses = Effect.fnUntraced(function* ({ commands, configuration, notices, turn }: Parts) {
+export const makeResponses = Effect.fnUntraced(function* (parts: Parts) {
+	const { commands, configuration, contextUsage, notices, turn } = parts;
 	const session = yield* Session;
 
 	const onState = Effect.fnUntraced(function* ({ data }: Response) {
@@ -92,6 +100,16 @@ export const makeResponses = Effect.fnUntraced(function* ({ commands, configurat
 				return configuration.update(Option.getOrElse(readLevels(response.data), () => ({})));
 			case "get_commands":
 				return onCommands(response);
+			case "get_session_stats":
+				return Option.match(readStatistics(response.data), {
+					onNone: () => Effect.void,
+					onSome: ({ cost }) => contextUsage.onCost(cost ?? 0),
+				});
+			case "get_messages":
+				return Option.match(readMessages(response.data), {
+					onNone: () => Effect.void,
+					onSome: ({ messages }) => contextUsage.onContext(messages),
+				});
 			case "set_model":
 				return onModel(response);
 			case "prompt":
@@ -105,6 +123,8 @@ export const makeResponses = Effect.fnUntraced(function* ({ commands, configurat
 	/** Shows the error of Pi. A prompt that Pi did not accept starts no run, so its turn ends too. */
 	const onFailure = Effect.fnUntraced(function* (response: Response) {
 		const error = response.error ?? `Pi could not run ${response.command}.`;
+
+		if (commandsOfTheUsage.has(response.command)) return yield* Effect.logWarning(error);
 
 		yield* notices.show(error);
 
@@ -135,6 +155,10 @@ const readModels = Schema.decodeUnknownOption(AvailableModels);
 const readLevels = Schema.decodeUnknownOption(AvailableThinkingLevels);
 
 const readCommands = Schema.decodeUnknownOption(AvailableCommands);
+
+const readStatistics = Schema.decodeUnknownOption(SessionStatistics);
+
+const readMessages = Schema.decodeUnknownOption(ContextMessages);
 
 const readPromptOutcome = Schema.decodeUnknownOption(PromptOutcome);
 
