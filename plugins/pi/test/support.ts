@@ -16,6 +16,7 @@ export async function openSession(options: Partial<StartOptions> = {}) {
 	return {
 		launch,
 		log: host.log,
+		setTime: host.setTime,
 
 		/** Gives the driver a message of Pi, or a line as it came. */
 		receive: (message: JsonValue) => {

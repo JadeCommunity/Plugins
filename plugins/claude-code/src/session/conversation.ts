@@ -3,7 +3,7 @@ import type { ToolCalls } from "./tool-calls.ts";
 import type { ContentBlock } from "@jade/plugin-sdk/contract";
 
 import { Session } from "@jade/plugin-sdk/server";
-import { Effect, Option, Ref } from "effect";
+import { Clock, Effect, Option, Ref } from "effect";
 
 import { messageContent, pieceContent } from "../content.ts";
 import { makeEntries } from "./entries.ts";
@@ -18,6 +18,9 @@ export const makeConversation = Effect.fnUntraced(function* (toolCalls: ToolCall
 	/** The identifier of the message that streams now. */
 	const streaming = yield* Ref.make(Option.none<string>());
 
+	/** When the thought started whose text has not come yet, in milliseconds since the Unix epoch. */
+	const thinkingSince = yield* Ref.make<number | undefined>(undefined);
+
 	/** The text and the thinking of each message of the turn. */
 	const contents = yield* makeEntries<ReadonlyArray<ContentBlock>>();
 
@@ -31,12 +34,22 @@ export const makeConversation = Effect.fnUntraced(function* (toolCalls: ToolCall
 		onPiece: Effect.fnUntraced(function* ({ event }: MessageOf<"stream_event">) {
 			if (event.type === "message_start") return yield* Ref.set(streaming, Option.fromNullOr(event.message.id ?? null));
 
+			// Claude Code can hold the text of a thought back, so the first piece of it says when the thought started.
+			if (event.type === "content_block_start") {
+				const isThought = event.content_block.type === "thinking";
+
+				return yield* Ref.set(thinkingSince, isThought ? yield* Clock.currentTimeMillis : undefined);
+			}
+
 			if (event.type !== "content_block_delta") return;
 
 			const message = yield* Ref.get(streaming);
-			const content = pieceContent(event.delta);
+			const piece = pieceContent(event.delta);
 
-			if (Option.isNone(message) || content === undefined) return;
+			if (Option.isNone(message) || piece === undefined) return;
+
+			const startedAt = yield* Ref.getAndSet(thinkingSince, undefined);
+			const content = piece.type === "thinking" ? { ...piece, startedAt } : piece;
 
 			yield* session.publish({ kind: "session/messageChunk", message: message.value, role: "assistant", content });
 		}),

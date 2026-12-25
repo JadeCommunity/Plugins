@@ -37,6 +37,8 @@ export const openSession = Effect.fn("Pi.openSession")(function* (start: Session
 		switch (event.type) {
 			case "text_delta":
 				return conversation.publishPiece("text", event.delta);
+			case "thinking_start":
+				return conversation.startThought;
 			case "thinking_delta":
 				return conversation.publishPiece("thinking", event.delta);
 			case "toolcall_start":

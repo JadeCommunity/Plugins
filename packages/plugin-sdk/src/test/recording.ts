@@ -32,7 +32,14 @@ const Start = Schema.Struct({
 const Step = Schema.Union([
 	Schema.Struct({ start: Start, expect: Expected }),
 	Schema.Struct({ listing: Schema.Struct({}), expect: Expected }),
-	Schema.Struct({ output: Schema.Json, expect: Expected }),
+	Schema.Struct({
+		output: Schema.Json,
+
+		/** The time when the agent wrote it, in milliseconds since the Unix epoch. */
+		time: Schema.optionalKey(Schema.Number),
+
+		expect: Expected,
+	}),
 	Schema.Struct({ command: Command, expect: Expected }),
 	Schema.Struct({ exit: Schema.NullOr(Schema.Number), expect: Expected }),
 	Schema.Struct({ input: Schema.Json }),
@@ -46,7 +53,8 @@ export type Step = typeof Step.Type;
  *
  * - `start` starts the session, with what `session` of the plugin gets. `run` sets the clock.
  * - `listing` starts a listing of the models instead.
- * - `output` is what the agent wrote. A string is a line as it came, and any other value is the JSON of a line.
+ * - `output` is what the agent wrote. A string is a line as it came, and any other value is the JSON of a line. `time` sets
+ *   the clock before it.
  * - `command` is what the person did.
  * - `exit` is the exit code of the agent, or null when a signal ended it.
  * - `input` is a message that the agent took when the session was recorded.
@@ -172,6 +180,8 @@ type Played = Effect.Effect<Pick<ReplayedStep, "actual" | "actions">, PluginFail
 /** Plays one step. Without a `session`, the agent runs for a listing. */
 function play(step: Step, host: TestHost, agent: string, session: string | undefined): Played {
 	if ("input" in step) return Effect.succeed({ actions: [] });
+
+	if ("output" in step && step.time !== undefined) host.setTime(step.time);
 
 	if ("listing" in step) {
 		return Effect.map(host.listModels(agent), ({ input, ...run }) => ({

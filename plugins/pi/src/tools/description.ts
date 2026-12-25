@@ -3,11 +3,12 @@ import type { ToolCallCategory } from "@jade/plugin-sdk/contract";
 
 import { textIn } from "./arguments.ts";
 
-/** What a tool of Pi does, the verb of its title, and the argument that the verb is about. */
-type Tool = { category: ToolCallCategory; verb: string; subject: string };
+/** What a tool of Pi does, the verb of its title, and the argument that the verb is about, when one says it. */
+type Tool = { category: ToolCallCategory; verb: string; subject?: string };
 
 const tools: Partial<Record<string, Tool>> = {
 	bash: { category: "execute", verb: "Run", subject: "command" },
+	codemode: { category: "runTools", verb: "Run a script" },
 	edit: { category: "edit", verb: "Edit", subject: "path" },
 	find: { category: "search", verb: "Find", subject: "pattern" },
 	grep: { category: "search", verb: "Search for", subject: "pattern" },
@@ -25,6 +26,8 @@ export function titleOf(name: string, parameters: ToolArguments): string {
 	const tool = tools[name];
 
 	if (tool === undefined) return name;
+
+	if (tool.subject === undefined) return tool.verb;
 
 	const subject = subjectOf(name, textIn(parameters, tool.subject));
 

@@ -13,7 +13,15 @@ import { makeEntries } from "./entries.ts";
 /** The tool calls of a session. */
 export type ToolCalls = Effect.Success<ReturnType<typeof makeToolCalls>>;
 
-type ToolCall = { readonly name: string; readonly input: ToolInput };
+type ToolCall = {
+	readonly name: string;
+	readonly input: ToolInput;
+
+	/** The call that started the subagent which made this one. */
+	readonly parent?: string | undefined;
+};
+
+type Blocks = MessageOf<"assistant">["message"]["content"];
 
 /** How a call shows that needs the permission of the person. */
 const permissionStatuses = { waits: "pending", allowed: "running", refused: "cancelled" } as const;
@@ -47,7 +55,7 @@ export const makeToolCalls = Effect.fnUntraced(function* (storedPlan: Plan) {
 
 		if (Option.isNone(call)) return;
 
-		const { name, input } = call.value;
+		const { name, input, parent } = call.value;
 		const refused = Option.isSome(yield* refusedCalls.take(toolCall));
 		const status = refused ? "cancelled" : statusOf(result);
 		const text = resultText(result);
@@ -65,22 +73,42 @@ export const makeToolCalls = Effect.fnUntraced(function* (storedPlan: Plan) {
 
 		if (diff !== undefined) yield* session.publish({ kind: "session/diff", ...diff });
 
-		yield* publishPlan(planAfter(yield* Ref.get(plan), name, input, text));
+		// The plan of a subagent is its own.
+		if (parent === undefined) yield* publishPlan(planAfter(yield* Ref.get(plan), name, input, text));
+	});
+
+	/** A call of a tool that the person sees starts. */
+	const show = Effect.fnUntraced(function* (toolCall: string, call: ToolCall) {
+		const { name, input, parent } = call;
+
+		if (isHidden(name)) return;
+
+		yield* session.publish({ kind: "session/toolCall", toolCall, parent, ...describe(name, input), status: "running" });
+
+		if (parent === undefined) yield* publishPlan(planOfCall(name, input));
+
+		yield* calls.set(toolCall, call);
 	});
 
 	return {
 		/** The model called a tool. Claude Code runs it at once, unless it asks for permission. */
-		start: Effect.fnUntraced(function* (toolCall: string, name: string, input: ToolInput) {
-			if (isHidden(name)) return;
+		start: (toolCall: string, name: string, input: ToolInput) => show(toolCall, { name, input }),
 
-			yield* session.publish({ kind: "session/toolCall", toolCall, ...describe(name, input), status: "running" });
-			yield* publishPlan(planOfCall(name, input));
-			yield* calls.set(toolCall, { name, input });
+		/**
+		 * The subagent that the call `parent` started called tools. One that works in the background goes on after its call
+		 * ended, and then it is no part of a turn, so its calls are left out.
+		 */
+		startIn: Effect.fnUntraced(function* (parent: string, content: Blocks = []) {
+			if (Option.isNone(yield* calls.find(parent))) return;
+
+			for (const block of content) {
+				if (block.type === "tool_use") yield* show(block.id, { name: block.name, input: block.input ?? null, parent });
+			}
 		}),
 
 		/**
-		 * A call waits for the permission of the person, or got their answer. A call that they do not see, such as that of
-		 * a subagent, gets no status, because a status alone would add a tool call without a title.
+		 * A call waits for the permission of the person, or got their answer. A call that they do not see gets no status,
+		 * because a status alone would add a tool call without a title.
 		 */
 		onPermission: Effect.fnUntraced(function* (toolCall: string, state: keyof typeof permissionStatuses) {
 			if (Option.isNone(yield* calls.find(toolCall))) return;
