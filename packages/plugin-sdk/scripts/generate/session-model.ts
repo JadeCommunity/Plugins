@@ -18,7 +18,7 @@ const leftOut: Partial<Record<string, string[]>> = {
 	ContentBlock: ["image"],
 	PermissionRequest: ["answeredBy", "selectedOption", "status"],
 	Question: ["answer", "answeredBy", "status"],
-	SessionDetailsUpdate: ["error", "settlesAfterTurn", "state", "waitingForPerson"],
+	SessionDetailsUpdate: ["error", "queuePaused", "settlesAfterTurn", "state", "waitingForPerson"],
 	Update: [
 		"session/permissionRequest",
 		"session/question",

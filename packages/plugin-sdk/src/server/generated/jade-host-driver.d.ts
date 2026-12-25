@@ -250,8 +250,9 @@ export type Action = ActionEmit | ActionWrite | ActionAskPermission | ActionAskQ
  * `session/snapshot` are the host's: the other actions and the host
  * make them. So is a block of the type `image`, because the host
  * keeps the bytes. So are the state of the session, whether it
- * settles after its turn, whether it waits for the person and its
- * error, which a `session/details` update leaves out.
+ * settles after its turn, whether it waits for the person, whether
+ * its queue is paused and its error, which a `session/details`
+ * update leaves out.
  */
 export interface ActionEmit {
   tag: 'emit',
