@@ -1,42 +1,26 @@
-import type { Failure, find, run } from "./generated/jade-host-programs.d.ts";
+import type { find, run } from "./generated/jade-host-programs.d.ts";
 
-import { Context, Data, Duration, Effect, Option, Predicate } from "effect";
+import { Context, Duration, Effect, Option, Schema } from "effect";
 
-type ProgramFields = {
-	/** The name of the program that the plugin asked for. */
-	readonly program: string;
+const messages = {
+	/** `plugin.toml` does not name the program, or does not declare `interfaces = ["programs"]`. */
+	"not-declared": "is not in the plugin.toml of the plugin",
+	"not-found": "is not on the PATH of the host",
+	"output-too-large": "wrote more than its limit",
+	"timed-out": "ran for longer than its limit",
 };
 
-/** `plugin.toml` does not name the program, or does not declare `interfaces = ["programs"]`. */
-export class ProgramNotDeclared extends Data.TaggedError("ProgramNotDeclared")<ProgramFields> {
+/** A program did not run to its end. The host stops one that passes a limit. */
+export class ProgramFailed extends Schema.TaggedError<ProgramFailed>()("ProgramFailed", {
+	/** The name of the program that the plugin asked for. */
+	program: Schema.String,
+
+	reason: Schema.Literals(["not-declared", "not-found", "output-too-large", "timed-out"]),
+}) {
 	public override get message(): string {
-		return `the plugin.toml of the plugin does not let it run ${this.program}`;
+		return `${this.program} ${messages[this.reason]}`;
 	}
 }
-
-/** The program is not on the PATH of the host. */
-export class ProgramNotFound extends Data.TaggedError("ProgramNotFound")<ProgramFields> {
-	public override get message(): string {
-		return `${this.program} is not on the PATH of the host`;
-	}
-}
-
-/** The program ran for longer than its limit, and the host stopped it. */
-export class ProgramTimedOut extends Data.TaggedError("ProgramTimedOut")<ProgramFields> {
-	public override get message(): string {
-		return `${this.program} ran for longer than its limit`;
-	}
-}
-
-/** The program wrote more than its limit, and the host stopped it. */
-export class ProgramOutputTooLarge extends Data.TaggedError("ProgramOutputTooLarge")<ProgramFields> {
-	public override get message(): string {
-		return `${this.program} wrote more than its limit`;
-	}
-}
-
-/** Why a program did not run to its end. */
-export type ProgramError = ProgramNotDeclared | ProgramNotFound | ProgramTimedOut | ProgramOutputTooLarge;
 
 /** What a program printed and how it ended. */
 export type ProgramOutput = {
@@ -48,11 +32,11 @@ export type ProgramOutput = {
 
 /** The limits of one run. */
 export type ProgramLimits = {
-	/** How long the program may run. */
-	readonly timeout: Duration.Input;
+	/** How long the program may run. It is 10 seconds when left out. */
+	readonly timeout?: Duration.Input;
 
-	/** How many bytes the program may write to its standard output, and as many to its standard error. */
-	readonly outputBytes: number;
+	/** How many bytes the program may write to its standard output, and as many to its standard error. It is 4096 when left out. */
+	readonly outputBytes?: number;
 };
 
 /**
@@ -71,46 +55,33 @@ export class Programs extends Context.Service<
 		readonly run: (
 			program: string,
 			parameters: ReadonlyArray<string>,
-			limits: ProgramLimits,
-		) => Effect.Effect<ProgramOutput, ProgramError>;
+			limits?: ProgramLimits,
+		) => Effect.Effect<ProgramOutput, ProgramFailed>;
 	}
 >()("@jade/plugin-sdk/Programs") {}
 
 /** The module `jade:host/programs`, or what stands in for it in a test. */
 export type HostPrograms = { readonly find: typeof find; readonly run: typeof run };
 
-const errors: Record<Failure, new (fields: ProgramFields) => ProgramError> = {
-	"not-declared": ProgramNotDeclared,
-	"not-found": ProgramNotFound,
-	"output-too-large": ProgramOutputTooLarge,
-	"timed-out": ProgramTimedOut,
-};
+/** What the host throws for a program that did not run to its end. Any other error is a mistake in the call. */
+const readFailure = Schema.decodeUnknownEffect(Schema.Struct({ payload: ProgramFailed.fields.reason }));
 
 /** The service over the functions of the host. */
 export function makePrograms(host: HostPrograms): Programs["Service"] {
 	return {
 		find: (program) => Effect.sync(() => Option.fromUndefinedOr(host.find(program))),
 
-		run: (program, parameters, limits) => {
-			return Effect.suspend(() => {
-				try {
-					const output = host.run(program, [...parameters], {
-						timeoutMilliseconds: Math.ceil(Duration.toMillis(limits.timeout)),
-						outputBytes: limits.outputBytes,
-					});
+		run: (program, parameters, { timeout = "10 seconds", outputBytes = 4096 } = {}) => {
+			const limits = { timeoutMilliseconds: Math.ceil(Duration.toMillis(timeout)), outputBytes };
 
-					return Effect.succeed(output);
-				} catch (cause) {
-					// The host gives its error as the payload of the one that is thrown. Any other is a mistake in the call.
-					if (!Predicate.hasProperty(cause, "payload") || !isFailure(cause.payload)) return Effect.die(cause);
-
-					return Effect.fail(new errors[cause.payload]({ program }));
-				}
-			});
+			return Effect.try({ try: () => host.run(program, [...parameters], limits), catch: (cause) => cause }).pipe(
+				Effect.catch((cause) => {
+					return readFailure(cause).pipe(
+						Effect.catch(() => Effect.die(cause)),
+						Effect.flatMap(({ payload: reason }) => new ProgramFailed({ program, reason })),
+					);
+				}),
+			);
 		},
 	};
-}
-
-function isFailure(payload: unknown): payload is Failure {
-	return Predicate.isString(payload) && Object.hasOwn(errors, payload);
 }

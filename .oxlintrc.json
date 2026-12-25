@@ -68,7 +68,8 @@
 		"unicorn/prefer-number-properties": "error",
 		"unicorn/prefer-string-starts-ends-with": "error",
 		"unicorn/prefer-type-error": "error",
-		"unicorn/throw-new-error": "error",
+		// It takes `Schema.TaggedError<Name>()`, which makes the class of an error, for an error without `new`.
+		"unicorn/throw-new-error": "off",
 		"eslint/no-shadow": "off",
 		"promise/always-return": "off",
 		"unicorn/consistent-function-scoping": "off",

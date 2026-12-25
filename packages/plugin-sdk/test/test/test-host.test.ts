@@ -41,7 +41,7 @@ for (const [place, makeHost] of Object.entries(hosts)) {
 
 	test(`a program that is missing or that fails gives its error in ${place}`, async () => {
 		const missing = await Effect.runPromise(makeHost());
-		const slow = await Effect.runPromise(makeHost({ programs: { fixture: () => "ProgramTimedOut" } }));
+		const slow = await Effect.runPromise(makeHost({ programs: { fixture: () => "timed-out" } }));
 
 		expect(await Effect.runPromise(missing.detect("fixture"))).toMatchObject({
 			support: { tag: "unsupported", val: "fixture is not on the PATH of the host" },

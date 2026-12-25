@@ -1,22 +1,25 @@
 import type { AgentOffer } from "../contract/index.ts";
 import type { JsonValue } from "../server/index.ts";
-import type { HostAction, HostRun, PluginFailed, TestHost } from "./test-host.ts";
+import type { HostAction, HostRun, TestHost } from "./test-host.ts";
 
 import { basename } from "node:path";
 
-import { Data, Effect, Predicate, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 
 import { ConfigurationOptionValue, Plan, PromptContent, QuestionAnswer } from "../contract/index.ts";
 
 const Expected = Schema.optionalKey(Schema.Json);
 
-const Command = Schema.Union([
+const PersonCommand = Schema.Union([
 	Schema.Literal("cancel"),
 	Schema.Struct({ prompt: Schema.Union([Schema.String, Schema.Array(PromptContent)]) }),
 	Schema.Struct({ answerPermission: Schema.Struct({ request: Schema.String, option: Schema.String }) }),
 	Schema.Struct({ answerQuestion: Schema.Struct({ question: Schema.String, answer: QuestionAnswer }) }),
 	Schema.Struct({ changeConfiguration: Schema.Struct({ option: Schema.String, value: ConfigurationOptionValue }) }),
 ]);
+
+/** What the person does in a session. A prompt can be only its text. */
+export type PersonCommand = typeof PersonCommand.Type;
 
 const Start = Schema.Struct({
 	session: Schema.String,
@@ -40,7 +43,7 @@ const Step = Schema.Union([
 
 		expect: Expected,
 	}),
-	Schema.Struct({ command: Command, expect: Expected }),
+	Schema.Struct({ command: PersonCommand, expect: Expected }),
 	Schema.Struct({ exit: Schema.NullOr(Schema.Number), expect: Expected }),
 	Schema.Struct({ input: Schema.Json }),
 ]);
@@ -94,11 +97,11 @@ export type Outcome =
 	| null;
 
 /** A line of a recording is no step. */
-export class RecordingInvalid extends Data.TaggedError("RecordingInvalid")<{
-	readonly recording: string;
-	readonly line: number;
-	readonly problem: string;
-}> {
+export class RecordingInvalid extends Schema.TaggedError<RecordingInvalid>()("RecordingInvalid", {
+	recording: Schema.String,
+	line: Schema.Number,
+	problem: Schema.String,
+}) {
 	public override get message(): string {
 		return `${this.recording}, line ${this.line}: ${this.problem}`;
 	}
@@ -175,19 +178,16 @@ export function taken(recording: Recording): JsonValue[] {
 	return recording.steps.flatMap((step) => ("input" in step ? [step.input] : []));
 }
 
-type Played = Effect.Effect<Pick<ReplayedStep, "actual" | "actions">, PluginFailed>;
-
 /** Plays one step. Without a `session`, the agent runs for a listing. */
-function play(step: Step, host: TestHost, agent: string, session: string | undefined): Played {
-	if ("input" in step) return Effect.succeed({ actions: [] });
+const play = Effect.fnUntraced(function* (step: Step, host: TestHost, agent: string, session: string | undefined) {
+	if ("input" in step) return { actions: [] };
 
 	if ("output" in step && step.time !== undefined) host.setTime(step.time);
 
 	if ("listing" in step) {
-		return Effect.map(host.listModels(agent), ({ input, ...run }) => ({
-			actual: { ...outcomeOf(run), input },
-			actions: [],
-		}));
+		const { input, ...run } = yield* host.listModels(agent);
+
+		return { actual: { ...outcomeOf(run), input }, actions: [] };
 	}
 
 	if ("start" in step) {
@@ -195,22 +195,23 @@ function play(step: Step, host: TestHost, agent: string, session: string | undef
 
 		if (time !== undefined) host.setTime(time);
 
-		const launch = host.start({ ...start, agent, agentSession: agentSession ?? undefined });
+		const { actions, ...run } = yield* host.start({ ...start, agent, agentSession: agentSession ?? undefined });
 
-		return Effect.map(launch, ({ actions, ...run }) => ({ actual: { ...outcomeOf(run), actions }, actions }));
+		return { actual: { ...outcomeOf(run), actions }, actions };
 	}
 
 	if (session === undefined) {
-		if (!("output" in step)) return Effect.die(new Error("a listing has only the output of the agent"));
+		if (!("output" in step)) return yield* Effect.die(new Error("a listing has only the output of the agent"));
 
-		return Effect.map(host.listingOutput(agent, lineOf(step.output)), ({ offer, written }) => ({
-			actual: offer ?? (written.length > 0 ? { write: written } : null),
-			actions: [],
-		}));
+		const { offer, written } = yield* host.listingOutput(agent, lineOf(step.output));
+
+		return { actual: offer ?? (written.length > 0 ? { write: written } : null), actions: [] };
 	}
 
-	return Effect.map(actionsFor(step, host, session), (actions) => ({ actual: actions, actions }));
-}
+	const actions = yield* actionsFor(step, host, session);
+
+	return { actual: actions, actions };
+});
 
 function actionsFor(
 	step: Exclude<Step, { start: unknown } | { listing: unknown } | { input: unknown }>,

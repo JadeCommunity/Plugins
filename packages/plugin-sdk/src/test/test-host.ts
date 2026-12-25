@@ -1,20 +1,21 @@
-import type { AgentOffer, ConfigurationOptionValue, Plan, PromptContent, QuestionAnswer } from "../contract/index.ts";
+import type { AgentOffer, Plan } from "../contract/index.ts";
 import type { Status } from "../server/generated/jade-host-agents.d.ts";
 import type { Action, Command, Setting, Variable } from "../server/generated/jade-host-driver.d.ts";
 import type { JsonValue, SettingValues } from "../server/index.ts";
 import type { Plugin } from "../server/plugin.ts";
 import type { Answer, Server } from "../server/serve.ts";
 import type { TestPrograms } from "./programs.ts";
+import type { PersonCommand } from "./recording.ts";
 import type { LogLevel } from "./runner.ts";
 
-import { Clock, Console, Context, Data, Effect, Predicate } from "effect";
+import { Clock, Console, Context, Effect, Predicate, Schema } from "effect";
 
 import { serve } from "../server/serve.ts";
 import { hostPrograms } from "./programs.ts";
 import { loadInRunner } from "./runner.ts";
 
 /** A call of the plugin failed, or its `server.js` did not load. The cause is the error of the plugin. */
-export class PluginFailed extends Data.TaggedError("PluginFailed")<{ readonly cause: unknown }> {
+export class PluginFailed extends Schema.TaggedError<PluginFailed>()("PluginFailed", { cause: Schema.Defect() }) {
 	public override get message(): string {
 		return this.cause instanceof Error ? (this.cause.stack ?? this.cause.message) : String(this.cause);
 	}
@@ -29,14 +30,6 @@ export type HostAction =
 	| { readonly endTurn: JsonValue }
 	| { readonly signInRequired: string }
 	| "stop";
-
-/** What the person does in a session, as the recordings write it. A prompt can be only its text. */
-export type PersonCommand =
-	| "cancel"
-	| { readonly prompt: string | ReadonlyArray<PromptContent> }
-	| { readonly answerPermission: { readonly request: string; readonly option: string } }
-	| { readonly answerQuestion: { readonly question: string; readonly answer: QuestionAnswer } }
-	| { readonly changeConfiguration: { readonly option: string; readonly value: ConfigurationOptionValue } };
 
 /** How the host would run the agent. */
 export type HostRun = {
@@ -114,7 +107,9 @@ export function inBun(plugin: Plugin, options: TestHostOptions = {}): TestHost {
 		Context.add(Console.Console, consoleTo(surroundings.log)),
 	);
 
-	return makeTestHost(serve(plugin, hostPrograms(options.programs ?? {}), overrides), surroundings);
+	const server = serve(plugin, hostPrograms(options.programs ?? {}), overrides);
+
+	return makeTestHost((run) => run(server), surroundings);
 }
 
 /**
@@ -132,11 +127,11 @@ export const inRunner = Effect.fnUntraced(function* (plugin: string, options: Te
 		now: surroundings.now,
 	};
 
-	const server = yield* loadInRunner(plugin, host).pipe(
+	const call = yield* loadInRunner(plugin, host).pipe(
 		Effect.catchDefect((cause) => Effect.fail(new PluginFailed({ cause }))),
 	);
 
-	return makeTestHost(server, surroundings);
+	return makeTestHost(call, surroundings);
 });
 
 function makeSurroundings(): Surroundings {
@@ -151,61 +146,53 @@ function makeSurroundings(): Surroundings {
 	};
 }
 
-function makeTestHost({ agents, driver }: Server, { log, setTime }: Surroundings): TestHost {
+/** Calls the server side of a plugin. */
+type Call = <Value>(run: (server: Server) => Answer<Value>) => Answer<Value>;
+
+function makeTestHost(callPlugin: Call, { log, setTime }: Surroundings): TestHost {
+	/** Calls the plugin. An error that it throws and a promise that it rejects are the same to the host. */
+	const call = <Value>(run: (server: Server) => Answer<Value>) => {
+		return Effect.tryPromise({ try: async () => callPlugin(run), catch: (cause) => new PluginFailed({ cause }) });
+	};
+
+	const actionsOf = (run: (driver: Server["driver"]) => Answer<Action[]>) => {
+		return Effect.map(
+			call(({ driver }) => run(driver)),
+			(actions) => actions.map(describe),
+		);
+	};
+
 	return {
-		detect: (agent, settings) => call(() => agents.detect(agent, settingsOf(settings))),
+		detect: (agent, settings) => call(({ agents }) => agents.detect(agent, settingsOf(settings))),
 
-		start: ({ session, agent, folder = "/project", plan = { entries: [] }, settings, ...rest }) => {
-			const start = { session, agent, folder, plan: JSON.stringify(plan), settings: settingsOf(settings), ...rest };
+		start: Effect.fnUntraced(function* ({ folder = "/project", plan = { entries: [] }, settings, ...rest }) {
+			const start = { folder, plan: JSON.stringify(plan), settings: settingsOf(settings), ...rest };
+			const launch = yield* call(({ driver }) => driver.start(start));
 
-			return Effect.map(
-				call(() => driver.start(start)),
-				(launch) => ({
-					arguments: launch.arguments,
-					environment: environmentOf(launch.environment),
-					actions: launch.actions.map(describe),
-				}),
-			);
-		},
+			return { ...runOf(launch), actions: launch.actions.map(describe) };
+		}),
 
-		output: (session, line) => actionsOf(() => driver.onOutput(session, line)),
-		command: (session, command) => actionsOf(() => driver.onCommand(session, commandOf(command))),
-		exit: (session, code) => actionsOf(() => driver.onExit(session, code)),
+		output: (session, line) => actionsOf((driver) => driver.onOutput(session, line)),
+		command: (session, command) => actionsOf((driver) => driver.onCommand(session, commandOf(command))),
+		exit: (session, code) => actionsOf((driver) => driver.onExit(session, code)),
 
-		listModels: (agent, settings) => {
-			return Effect.map(
-				call(() => driver.listModels(agent, settingsOf(settings))),
-				(listing) => ({
-					arguments: listing.arguments,
-					environment: environmentOf(listing.environment),
-					input: linesOf(listing.input),
-				}),
-			);
-		},
+		listModels: Effect.fnUntraced(function* (agent, settings) {
+			const listing = yield* call(({ driver }) => driver.listModels(agent, settingsOf(settings)));
 
-		listingOutput: (agent, line) => {
-			return Effect.map(
-				call(() => driver.onListingOutput(agent, line)),
-				(answer): ListingStep => {
-					if (answer?.tag === "offer") return { offer: JSON.parse(answer.val), written: [] };
+			return { ...runOf(listing), input: linesOf(listing.input) };
+		}),
 
-					return { written: answer === undefined ? [] : linesOf(answer.val) };
-				},
-			);
-		},
+		listingOutput: Effect.fnUntraced(function* (agent, line) {
+			const answer = yield* call(({ driver }) => driver.onListingOutput(agent, line));
+
+			if (answer?.tag === "offer") return { offer: JSON.parse(answer.val), written: [] };
+
+			return { written: answer === undefined ? [] : linesOf(answer.val) };
+		}),
 
 		setTime,
 		log,
 	};
-}
-
-/** Calls the plugin. An error that it throws and a promise that it rejects are the same to the host. */
-function call<Value>(run: () => Answer<Value>): Effect.Effect<Value, PluginFailed> {
-	return Effect.tryPromise({ try: async () => run(), catch: (cause) => new PluginFailed({ cause }) });
-}
-
-function actionsOf(run: () => Answer<Action[]>): Effect.Effect<ReadonlyArray<HostAction>, PluginFailed> {
-	return Effect.map(call(run), (actions) => actions.map(describe));
 }
 
 function describe(action: Action): HostAction {
@@ -277,8 +264,11 @@ function settingOf(value: string | number | boolean): Setting["value"] {
 	return Number.isSafeInteger(value) ? { tag: "integer", val: BigInt(value) } : { tag: "number", val: value };
 }
 
-function environmentOf(variables: Variable[]): Record<string, string> {
-	return Object.fromEntries(variables.map(({ name, value }) => [name, value]));
+function runOf(run: { arguments: string[]; environment: Variable[] }): HostRun {
+	return {
+		arguments: run.arguments,
+		environment: Object.fromEntries(run.environment.map(({ name, value }) => [name, value])),
+	};
 }
 
 /** The clock of Effect with another time of day. What waits for a duration goes on as usual. */

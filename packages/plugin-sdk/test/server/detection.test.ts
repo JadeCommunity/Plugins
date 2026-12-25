@@ -25,13 +25,13 @@ const plugin = Plugin.make({
 
 						return { version: output.standardOutput, signIn: SignIn.SignedIn(), support: Support.Supported() };
 					}).pipe(
-						Effect.catchTag("ProgramNotFound", ({ program }) => {
+						Effect.catchTag("ProgramFailed", ({ program, reason }) => {
 							const hint = `Install ${program}`;
 
-							return Effect.succeed({ signIn: SignIn.Required({ hint }), support: Support.Unsupported({ hint }) });
-						}),
-						Effect.catch((error) => {
-							return Effect.succeed({ version: error._tag, signIn: SignIn.Unknown(), support: Support.Supported() });
+							if (reason === "not-found")
+								return Effect.succeed({ signIn: SignIn.Required({ hint }), support: Support.Unsupported({ hint }) });
+
+							return Effect.succeed({ version: reason, signIn: SignIn.Unknown(), support: Support.Supported() });
 						}),
 					);
 				},
@@ -71,19 +71,15 @@ test("a program that was not found is a typed error that the plugin handles", ()
 	});
 });
 
-test("every failure of the host has an error of its own", () => {
-	const failures: Record<Exclude<Failure, "not-found">, string> = {
-		"not-declared": "ProgramNotDeclared",
-		"output-too-large": "ProgramOutputTooLarge",
-		"timed-out": "ProgramTimedOut",
-	};
+test("the error of a program says the reason that the host gave", () => {
+	const reasons: Failure[] = ["not-declared", "output-too-large", "timed-out"];
 
-	for (const [payload, version] of Object.entries(failures)) {
+	for (const reason of reasons) {
 		const status = detectWith(() => {
-			throw failure(payload);
+			throw failure(reason);
 		});
 
-		expect(status).toMatchObject({ version });
+		expect(status).toMatchObject({ version: reason });
 	}
 });
 
