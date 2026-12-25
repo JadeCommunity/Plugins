@@ -1,9 +1,16 @@
 import type { ToolArguments } from "../messages.ts";
 import type { DiffUpdate } from "@jade/plugin-sdk/contract";
 
-import { memberOf, textIn } from "./arguments.ts";
+import { itemsThatFit, whenFits } from "@jade/plugin-sdk/contract";
+import { Option, Schema } from "effect";
 
-type Change = Pick<DiffUpdate, "oldText" | "newText">;
+const Block = Schema.Struct({ oldText: Schema.String, newText: Schema.String });
+
+const readBlock = Schema.decodeUnknownOption(Block);
+const readEdit = Schema.decodeUnknownOption(
+	Schema.Struct({ path: Schema.String, edits: whenFits(itemsThatFit(Block)) }),
+);
+const readWrite = Schema.decodeUnknownOption(Schema.Struct({ path: Schema.String, content: Schema.String }));
 
 /**
  * The diffs of a tool call that changed a file.
@@ -12,36 +19,17 @@ type Change = Pick<DiffUpdate, "oldText" | "newText">;
  * say what the file held.
  */
 export function diffsOf(toolCall: string, name: string, parameters: ToolArguments): DiffUpdate[] {
-	const path = textIn(parameters, "path");
+	if (name === "write")
+		return Option.toArray(readWrite(parameters)).map(({ path, content: newText }) => {
+			return { diff: `${toolCall}:0`, toolCall, path, newText };
+		});
 
-	if (path === undefined) return [];
+	const edit = name === "edit" ? Option.getOrUndefined(readEdit(parameters)) : undefined;
 
-	return changesOf(name, parameters).map((change, index) => ({
-		diff: `${toolCall}:${index}`,
-		toolCall,
-		path,
-		...change,
-	}));
-}
+	if (edit === undefined) return [];
 
-function changesOf(name: string, parameters: ToolArguments): Change[] {
-	if (name === "edit") return blocksIn(parameters).flatMap(replacement);
+	// Older versions took one block in the arguments.
+	const { path, edits = Option.toArray(readBlock(parameters)) } = edit;
 
-	const newText = name === "write" ? textIn(parameters, "content") : undefined;
-
-	return newText === undefined ? [] : [{ newText }];
-}
-
-/** The blocks of an `edit`: the list in `edits`, or the one block that older versions took in the arguments. */
-function blocksIn(parameters: ToolArguments): ReadonlyArray<ToolArguments> {
-	const edits = memberOf(parameters, "edits");
-
-	return Array.isArray(edits) ? edits : [parameters];
-}
-
-function replacement(block: ToolArguments): Change[] {
-	const oldText = textIn(block, "oldText");
-	const newText = textIn(block, "newText");
-
-	return oldText === undefined || newText === undefined ? [] : [{ oldText, newText }];
+	return edits.map((block, index) => ({ diff: `${toolCall}:${index}`, toolCall, path, ...block }));
 }

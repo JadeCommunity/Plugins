@@ -3,12 +3,11 @@ import type { Question, QuestionAnswer } from "@jade/plugin-sdk/contract";
 import type { JsonValue } from "@jade/plugin-sdk/server";
 
 import { Session } from "@jade/plugin-sdk/server";
-import { Effect, Ref } from "effect";
-
-/** The dialogs that extensions of Pi open. */
-export type Dialogs = Effect.Success<typeof makeDialogs>;
+import { Context, Effect, Layer } from "effect";
 
 type DialogRequest = MessageOf<"extension_ui_request">;
+
+type Response = Readonly<Record<string, JsonValue>>;
 
 /** A dialog as the person sees it, and how an answer goes back to Pi. */
 type Dialog = {
@@ -18,50 +17,59 @@ type Dialog = {
 	readonly respond: (answer: QuestionAnswer) => Response | undefined;
 };
 
-type Response = Readonly<Record<string, JsonValue>>;
-
-/** Makes the dialogs of a session. Each one becomes a question, and waits for the person. */
-export const makeDialogs = Effect.gen(function* () {
-	const session = yield* Session;
-	const open = yield* Ref.make<ReadonlyMap<string, Dialog>>(new Map());
-
-	/** Answers a dialog. Without a response, it is cancelled. */
-	const respond = (identifier: string, response: Response = { cancelled: true }) => {
-		return session.send({ type: "extension_ui_response", id: identifier, ...response });
-	};
-
-	return {
+/** The dialogs that extensions of Pi open. Each one becomes a question, and waits for the person. */
+export class Dialogs extends Context.Service<
+	Dialogs,
+	{
 		/**
 		 * Asks the person what an extension asks. The other requests of extensions, such as notifications and widgets, wait
 		 * for no answer, and nothing in the session model shows them.
 		 */
-		ask: Effect.fnUntraced(function* (request: DialogRequest) {
-			const dialog = dialogOf(request);
-
-			if (dialog === undefined) return;
-
-			yield* Ref.update(open, (dialogs) => new Map([...dialogs, [request.id, dialog]]));
-			yield* session.askQuestion({ identifier: request.id, title: request.title ?? "", ...dialog.question });
-		}),
+		readonly ask: (request: DialogRequest) => Effect.Effect<void>;
 
 		/** Gives Pi the answer of the person. A dismissal, or an answer that does not fit, cancels the dialog. */
-		answer: Effect.fnUntraced(function* (question: string, answer: QuestionAnswer) {
-			const dialog = (yield* Ref.get(open)).get(question);
-
-			if (dialog === undefined) return;
-
-			yield* Ref.update(open, (dialogs) => new Map([...dialogs].filter(([identifier]) => identifier !== question)));
-			yield* respond(question, dialog.respond(answer));
-		}),
+		readonly answer: (given: { readonly question: string; readonly answer: QuestionAnswer }) => Effect.Effect<void>;
 
 		/** Cancels every dialog, so that no extension holds the run that the person cancels. */
-		cancel: Effect.gen(function* () {
-			const dialogs = yield* Ref.getAndSet(open, new Map());
+		readonly cancel: Effect.Effect<void>;
+	}
+>()("@jade/pi/session/Dialogs") {
+	public static readonly layer = Layer.effect(
+		Dialogs,
+		Effect.gen(function* () {
+			const session = yield* Session;
+			const open = new Map<string, Dialog>();
 
-			for (const identifier of [...dialogs.keys()].toSorted()) yield* respond(identifier);
+			/** Answers a dialog. Without a response, it is cancelled. */
+			const respond = (identifier: string, response: Response = { cancelled: true }) => {
+				open.delete(identifier);
+
+				return session.send({ type: "extension_ui_response", id: identifier, ...response });
+			};
+
+			return Dialogs.of({
+				ask: Effect.fnUntraced(function* (request) {
+					const dialog = dialogOf(request);
+
+					if (dialog === undefined) return;
+
+					open.set(request.id, dialog);
+					yield* session.askQuestion({ identifier: request.id, title: request.title ?? "", ...dialog.question });
+				}),
+
+				answer: Effect.fnUntraced(function* ({ question, answer }) {
+					const dialog = open.get(question);
+
+					if (dialog !== undefined) yield* respond(question, dialog.respond(answer));
+				}),
+
+				cancel: Effect.suspend(() => {
+					return Effect.forEach([...open.keys()].toSorted(), (identifier) => respond(identifier), { discard: true });
+				}),
+			});
 		}),
-	};
-});
+	);
+}
 
 function dialogOf(request: DialogRequest): Dialog | undefined {
 	switch (request.method) {

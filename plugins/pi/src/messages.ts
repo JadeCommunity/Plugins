@@ -1,10 +1,5 @@
-import { openEnumeration, openUnion } from "@jade/plugin-sdk/contract";
+import { maybe, openEnumeration, openUnion } from "@jade/plugin-sdk/contract";
 import { Schema } from "effect";
-
-/** A member that Pi leaves out or sets to null when it has nothing to say. */
-function maybe<Value extends Schema.Constraint>(value: Value) {
-	return Schema.optionalKey(Schema.NullOr(value));
-}
 
 /** A model that Pi can use. */
 export const Model = Schema.Struct({
