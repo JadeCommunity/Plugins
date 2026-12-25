@@ -24,6 +24,7 @@ testEverywhere("a tool that a subagent calls is a call inside the one that start
 				toolCall: "toolu_1",
 				parent: "toolu_9",
 				title: "ls",
+				command: { text: "ls" },
 				category: "execute",
 				status: "running",
 				locations: [],

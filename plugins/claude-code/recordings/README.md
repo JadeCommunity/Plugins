@@ -64,6 +64,10 @@ Since T-0186 a request for permission also expects what it approves. The request
 edit one are recorded. Those for a cell of a notebook are only in `test/session/permissions.test.ts`, in the form of
 [`NotebookEditInput`](https://code.claude.com/docs/en/agent-sdk/typescript#notebookedit).
 
+Since T-0201 a call of `Bash` also expects its command. Every one of them is recorded, and each is a single line with a
+description. `test/session/commands.test.ts` checks a command of several lines, one without a description, and one of
+[`Monitor`](https://code.claude.com/docs/en/agent-sdk/typescript#monitor), in the form of the documentation.
+
 A session asks for its settings with `get_settings` when the person picked no effort. The driver started to do that after
 most sessions were recorded, so only `effort.jsonl` has the answer. No `input` stands for the requests that start a
 session, because the ones of Host do not have them either.

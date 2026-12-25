@@ -1,5 +1,5 @@
 import type { ToolInput } from "../messages.ts";
-import type { ToolCallCategory } from "@jade/plugin-sdk/contract";
+import type { ToolCallCategory, ToolCallCommand } from "@jade/plugin-sdk/contract";
 
 import { textsOf } from "@jade/plugin-sdk/contract";
 
@@ -14,6 +14,9 @@ const hiddenTools = new Set([questionTool, "ToolSearch"]);
 export function isHidden(name: string): boolean {
 	return hiddenTools.has(name);
 }
+
+/** The tools that run a command. `Monitor` can also listen to a WebSocket, and then it has none. */
+const commandTools = new Set(["Bash", "Monitor", "PowerShell"]);
 
 type Texts = ReturnType<typeof textsOf>;
 
@@ -54,7 +57,19 @@ export function describe(name: string, input: ToolInput) {
 	const texts = textsOf(input);
 	const path = location === undefined ? undefined : texts[location];
 
-	return { title: title(texts) ?? name, category, locations: path === undefined ? [] : [path] };
+	return {
+		title: title(texts) ?? name,
+		command: commandOf(name, texts),
+		category,
+		locations: path === undefined ? [] : [path],
+	};
+}
+
+/** The command that a tool call runs, whole, with the words of the model about it. */
+function commandOf(name: string, { command, description }: Texts): ToolCallCommand | undefined {
+	if (!commandTools.has(name) || command === undefined) return undefined;
+
+	return { text: command, description: description || undefined };
 }
 
 /**
