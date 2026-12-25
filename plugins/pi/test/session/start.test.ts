@@ -15,10 +15,10 @@ test("a new session starts Pi in RPC mode and asks for what the session shows", 
 	]);
 });
 
-test("a resumed session gives Pi its own identifier of the session", async () => {
+test("a resumed session gives Pi its own identifier of the session, which Pi may not have written yet", async () => {
 	const { launch } = await openSession({ agentSession: "01a2-b3" });
 
-	expect(launch.arguments).toEqual(["--mode", "rpc", "--session", "01a2-b3"]);
+	expect(launch.arguments).toEqual(["--mode", "rpc", "--session-id", "01a2-b3"]);
 });
 
 test("a picked model gives Pi its provider, its identifier with the slashes, and the thinking level", async () => {
