@@ -23,5 +23,6 @@ The default theme plugin: Jade Dark, Jade Light and the themes that many editors
 ## Where they differ from the palette
 
 - A text or a mark that has too little contrast on one of the four surfaces keeps its hue and gets lighter, or darker in a light theme, only as far as the tests ask. The light themes change the most.
+- The second text of a row that a list marks is `muted-foreground`, on `card` under 14% of `foreground`. It has 4.5 to 1 there too, which moved it a little in Ayu Dark, Ayu Mirage, GitHub, Rosé Pine and Rosé Pine Moon.
 - The three levels of text stay apart: `muted-foreground` has at least 1.15 times the contrast of `tertiary`, and `foreground` 1.1 times that of `muted-foreground`.
 - Where a palette has fewer surfaces or lines than Jade draws, the missing one is a shade between two of its colors or beside one of them.

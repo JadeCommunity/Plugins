@@ -20,6 +20,9 @@ const TEXTS = ["foreground", "card-foreground", "muted-foreground", "tertiary", 
 // The views draw attention only as the dot of a session that waits, and never as text.
 const MARKS = ["attention"];
 
+/** How much of `foreground` a list lays over `card` to mark the row that Return chooses. */
+const MARKED_ROW = 0.14;
+
 const root = new URL("../", import.meta.url);
 const validate = new Ajv({ allErrors: true }).compile(schema);
 
@@ -52,6 +55,22 @@ function contrast(first: string, second: string): number {
 	const luminances = [luminance(first), luminance(second)];
 
 	return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
+}
+
+/** The opaque color that `part` of `color` gives over `surface`. */
+function over(color: string, part: number, surface: string): string {
+	const channels = [1, 3, 5].map((start) => {
+		const [front, back] = [color, surface].map((side) => Number.parseInt(side.slice(start, start + 2), 16)) as [
+			number,
+			number,
+		];
+
+		return Math.round(front * part + back * (1 - part))
+			.toString(16)
+			.padStart(2, "0");
+	});
+
+	return `#${channels.join("")}`;
 }
 
 /** The color of a token. The schema requires every token, so a missing one is a mistake of a test. */
@@ -115,6 +134,20 @@ test(`text reaches ${MINIMUM_TEXT_CONTRAST} to 1 and marks ${MINIMUM_MARK_CONTRA
 
 			if (ratio < minimum) failures.push(`${theme.name}: ${color} on ${surface} is ${ratio.toFixed(2)} to 1`);
 		}
+	}
+
+	expect(failures).toEqual([]);
+});
+
+test("the second text of a marked row can be read in every theme", async () => {
+	const failures: string[] = [];
+
+	for (const file of await themeFiles()) {
+		const theme = (await Bun.file(new URL(file, root)).json()) as Theme;
+		const row = over(colorOf(theme, "foreground"), MARKED_ROW, colorOf(theme, "card"));
+		const ratio = contrast(colorOf(theme, "muted-foreground"), row);
+
+		if (ratio < MINIMUM_TEXT_CONTRAST) failures.push(`${theme.name}: ${ratio.toFixed(2)} to 1`);
 	}
 
 	expect(failures).toEqual([]);
