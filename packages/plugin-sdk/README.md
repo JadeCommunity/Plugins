@@ -112,6 +112,24 @@ therefore publishes the options again when the agent refuses it.
 The host checked the bytes of an image: they are of its media type and at most 8 MiB. A prompt takes at most 12 MiB as
 JSON, and that fits in the memory of a plugin with the copies that `JSON.stringify` and `session.send` make.
 
+### Permission requests
+
+A person can only judge what the request shows, so `session.askPermission` takes more than a title:
+
+- `detail` is what the agent says about the request, such as the description of a command. Do not make it the title, because
+  it can say something else than what the tool does.
+- `content` lists what the person allows: a `change` of a file, a `plan` in Markdown, and the `arguments` of the call as JSON
+  with a line for each. Put in the arguments what nothing else of the request shows, also a member that you do not know.
+
+A `change` says with its `scope` where the new text goes. Leave `oldText` out when the agent does not say what the file holds
+there, as for a file that it writes whole. An empty one says that the change only adds.
+
+Do not publish the change with `session/diff` before the tool ran. It would count in the lines of the session, and stay in
+the conversation after the person refused it.
+
+The host keeps 128 KiB of the texts of a request and says how much is missing. A driver need not shorten them. One that gets
+a text from its agent already cut says so with `charactersLeftOut`.
+
 ### The context
 
 A driver says with `session/usage` how many tokens the context holds, and with its `parts` what they are, such as the
