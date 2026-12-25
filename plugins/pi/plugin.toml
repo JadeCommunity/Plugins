@@ -1,6 +1,6 @@
 identifier = "pi"
 name = "Pi"
-version = "0.3.1"
+version = "0.4.0"
 host_api_version = "0.7.0"
 interfaces = ["programs"]
 exports = ["driver"]
