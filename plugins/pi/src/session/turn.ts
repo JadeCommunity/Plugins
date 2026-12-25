@@ -1,31 +1,41 @@
 import type { StopReason } from "@jade/plugin-sdk/contract";
 
 import { Session } from "@jade/plugin-sdk/server";
-import { Effect, Ref } from "effect";
+import { Context, Effect, Layer, Ref } from "effect";
 
-/** The turn of a session. */
-export type Turn = Effect.Success<typeof makeTurn>;
-
-/** Makes the turn of a session. The host starts it when it sends a prompt, and the driver ends it. */
-export const makeTurn = Effect.gen(function* () {
-	const session = yield* Session;
-	const running = yield* Ref.make(false);
-
-	return {
-		start: Ref.set(running, true),
+/** The turn of a session. The host starts it when it sends a prompt, and the driver ends it. */
+export class Turn extends Context.Service<
+	Turn,
+	{
+		readonly start: Effect.Effect<void>;
 
 		/** Ends the turn, when one runs. */
-		end: Effect.fnUntraced(function* (reason: StopReason) {
-			if (yield* Ref.getAndSet(running, false)) yield* session.endTurn(reason);
-		}),
+		readonly end: (reason: StopReason) => Effect.Effect<void>;
 
 		/** Ends the turn of a prompt that Pi never got. */
-		endWithoutRun: Effect.andThen(Ref.set(running, false), session.endTurn("cancelled")),
+		readonly endWithoutRun: Effect.Effect<void>;
 
 		/** Says that the person has to sign in to Pi. The host ends the turn and the process for it. */
-		endForSignIn: Effect.fnUntraced(function* (hint: string) {
-			yield* Ref.set(running, false);
-			yield* session.requireSignIn(hint);
+		readonly endForSignIn: (hint: string) => Effect.Effect<void>;
+	}
+>()("@jade/pi/session/Turn") {
+	public static readonly layer = Layer.effect(
+		Turn,
+		Effect.gen(function* () {
+			const session = yield* Session;
+			const running = yield* Ref.make(false);
+			const stop = Ref.set(running, false);
+
+			return Turn.of({
+				start: Ref.set(running, true),
+
+				end: Effect.fnUntraced(function* (reason) {
+					if (yield* Ref.getAndSet(running, false)) yield* session.endTurn(reason);
+				}),
+
+				endWithoutRun: Effect.andThen(stop, session.endTurn("cancelled")),
+				endForSignIn: (hint) => Effect.andThen(stop, session.requireSignIn(hint)),
+			});
 		}),
-	};
-});
+	);
+}

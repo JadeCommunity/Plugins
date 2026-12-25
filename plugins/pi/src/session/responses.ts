@@ -1,12 +1,7 @@
 import type { MessageOf } from "../messages.ts";
-import type { Commands } from "./commands.ts";
-import type { Configuration } from "./configuration.ts";
-import type { ContextUsage } from "./context-usage.ts";
-import type { Notices } from "./notices.ts";
-import type { Turn } from "./turn.ts";
 
 import { Session } from "@jade/plugin-sdk/server";
-import { Effect, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import {
 	AvailableCommands,
@@ -18,16 +13,13 @@ import {
 	SessionStatistics,
 	State,
 } from "../messages.ts";
+import { Commands } from "./commands.ts";
+import { Configuration } from "./configuration.ts";
+import { ContextUsage } from "./context-usage.ts";
+import { Notices } from "./notices.ts";
+import { Turn } from "./turn.ts";
 
 type Response = MessageOf<"response">;
-
-type Parts = {
-	readonly commands: Commands;
-	readonly configuration: Configuration;
-	readonly contextUsage: ContextUsage["Service"];
-	readonly notices: Notices;
-	readonly turn: Turn;
-};
 
 /** The provider that Pi reports in the place of a model when it has none. */
 const noProvider = "unknown";
@@ -42,126 +34,111 @@ const signInHint =
 /** The commands that the person asked nothing of. Without an answer, the usage of the session says less. */
 const commandsOfTheUsage = new Set(["get_messages", "get_session_stats"]);
 
-/** Makes the function that takes the answers of Pi to the commands of the driver. */
-export const makeResponses = Effect.fnUntraced(function* (parts: Parts) {
-	const { commands, configuration, contextUsage, notices, turn } = parts;
-	const session = yield* Session;
+/** The answers of Pi to the commands of the driver. */
+export class Responses extends Context.Service<
+	Responses,
+	{ readonly onResponse: (response: Response) => Effect.Effect<void> }
+>()("@jade/pi/session/Responses") {
+	public static readonly layer = Layer.effect(
+		Responses,
+		Effect.gen(function* () {
+			const session = yield* Session;
+			const commands = yield* Commands;
+			const configuration = yield* Configuration;
+			const contextUsage = yield* ContextUsage;
+			const notices = yield* Notices;
+			const turn = yield* Turn;
 
-	const onState = Effect.fnUntraced(function* ({ data }: Response) {
-		const state = readState(data);
+			/** What the driver does with the data of the answer to each command that Pi ran. */
+			const successes = new Map([
+				[
+					"get_state",
+					withData(
+						State,
+						Effect.fnUntraced(function* ({ model, thinkingLevel, sessionId, sessionName }) {
+							yield* session.publish({
+								kind: "session/details",
+								agentSession: sessionId ?? undefined,
+								title: sessionName ?? undefined,
+							});
 
-		if (Option.isNone(state)) return;
+							yield* configuration.update({
+								model: model && model.provider !== noProvider ? model : undefined,
+								thinkingLevel: thinkingLevel ?? undefined,
+							});
+						}),
+					),
+				],
+				["get_available_models", withData(AvailableModels, configuration.update, configuration.update({}))],
+				[
+					"get_available_thinking_levels",
+					withData(AvailableThinkingLevels, configuration.update, configuration.update({})),
+				],
+				[
+					"get_commands",
+					withData(AvailableCommands, ({ commands: available }) => {
+						const slashCommands = available.map(({ name, description }) => ({ name, description: description ?? "" }));
 
-		const { model, thinkingLevel, sessionId, sessionName } = state.value;
+						return session.publish({ kind: "session/slashCommands", slashCommands });
+					}),
+				],
+				["get_session_stats", withData(SessionStatistics, ({ cost }) => contextUsage.onCost(cost ?? 0))],
+				["get_messages", withData(ContextMessages, ({ messages }) => contextUsage.onContext(messages))],
+				[
+					"set_model",
+					withData(Model, (model) => {
+						// A model has thinking levels of its own, which the driver asks for.
+						return Effect.andThen(configuration.setModel(model), commands.send("get_available_thinking_levels"));
+					}),
+				],
+				[
+					"prompt",
+					withData(PromptOutcome, ({ disposition }) => {
+						// A command of an extension that Pi handled starts no run, so there is no `agent_settled` to wait for.
+						return disposition === "handled" ? turn.end("turnEnded") : Effect.void;
+					}),
+				],
+			]);
 
-		yield* session.publish({
-			kind: "session/details",
-			agentSession: sessionId ?? undefined,
-			title: sessionName ?? undefined,
-		});
+			/** Shows the error of Pi. A prompt that Pi did not accept starts no run, so its turn ends too. */
+			const onFailure = Effect.fnUntraced(function* (response: Response) {
+				const error = response.error ?? `Pi could not run ${response.command}.`;
 
-		yield* configuration.update({
-			model: model && model.provider !== noProvider ? model : undefined,
-			thinkingLevel: thinkingLevel ?? undefined,
-		});
-	});
+				if (commandsOfTheUsage.has(response.command)) return yield* Effect.logWarning(error);
 
-	const onCommands = Effect.fnUntraced(function* ({ data }: Response) {
-		const available = readCommands(data);
+				yield* notices.show(error);
 
-		if (Option.isNone(available)) return;
+				// The options tell the host the model that still holds, which decides about the images of the next prompt.
+				if (response.command === "set_model") return yield* configuration.update({});
 
-		yield* session.publish({
-			kind: "session/slashCommands",
-			slashCommands: available.value.commands.map(({ name, description }) => ({
-				name,
-				description: description ?? "",
-			})),
-		});
-	});
+				if (response.command !== "prompt") return;
 
-	/** A model has thinking levels of its own, which the driver asks for. */
-	const onModel = Effect.fnUntraced(function* ({ data }: Response) {
-		const model = readModel(data);
+				// Pi can do nothing before somebody signs in, and the host says so in the list of agents.
+				if (error.includes(noProviderError)) return yield* turn.endForSignIn(signInHint);
 
-		if (Option.isNone(model)) return;
+				yield* turn.end("refused");
+			});
 
-		yield* configuration.setModel(model.value);
-		yield* commands.send("get_available_thinking_levels");
-	});
+			return Responses.of({
+				onResponse: Effect.fnUntraced(function* (response) {
+					const { command, success, data } = response;
 
-	const onSuccess = (response: Response) => {
-		switch (response.command) {
-			case "get_state":
-				return onState(response);
-			case "get_available_models":
-				return configuration.update(Option.getOrElse(readModels(response.data), () => ({})));
-			case "get_available_thinking_levels":
-				return configuration.update(Option.getOrElse(readLevels(response.data), () => ({})));
-			case "get_commands":
-				return onCommands(response);
-			case "get_session_stats":
-				return Option.match(readStatistics(response.data), {
-					onNone: () => Effect.void,
-					onSome: ({ cost }) => contextUsage.onCost(cost ?? 0),
-				});
-			case "get_messages":
-				return Option.match(readMessages(response.data), {
-					onNone: () => Effect.void,
-					onSome: ({ messages }) => contextUsage.onContext(messages),
-				});
-			case "set_model":
-				return onModel(response);
-			case "prompt":
-				// A command of an extension that Pi handled starts no run, so there is no `agent_settled` to wait for.
-				return isHandled(response) ? turn.end("turnEnded") : Effect.void;
-			default:
-				return Effect.void;
-		}
-	};
+					yield* success ? (successes.get(command)?.(data) ?? Effect.void) : onFailure(response);
 
-	/** Shows the error of Pi. A prompt that Pi did not accept starts no run, so its turn ends too. */
-	const onFailure = Effect.fnUntraced(function* (response: Response) {
-		const error = response.error ?? `Pi could not run ${response.command}.`;
+					if (command === "set_model") yield* commands.modelAnswered;
+				}),
+			});
+		}),
+	);
+}
 
-		if (commandsOfTheUsage.has(response.command)) return yield* Effect.logWarning(error);
+/** Makes the function that decodes the data of an answer and runs `run` with it, or `otherwise` when it does not fit. */
+function withData<Data>(
+	schema: Schema.Decoder<Data>,
+	run: (data: Data) => Effect.Effect<void>,
+	otherwise: Effect.Effect<void> = Effect.void,
+) {
+	const read = Schema.decodeUnknownOption(schema);
 
-		yield* notices.show(error);
-
-		// The options tell the host the model that still holds, which decides about the images of the next prompt.
-		if (response.command === "set_model") return yield* configuration.update({});
-
-		if (response.command !== "prompt") return;
-
-		// Pi can do nothing before somebody signs in, and the host says so in the list of agents.
-		if (error.includes(noProviderError)) return yield* turn.endForSignIn(signInHint);
-
-		yield* turn.end("refused");
-	});
-
-	return Effect.fnUntraced(function* (response: Response) {
-		yield* response.success ? onSuccess(response) : onFailure(response);
-
-		if (response.command === "set_model") yield* commands.modelAnswered;
-	});
-});
-
-const readState = Schema.decodeUnknownOption(State);
-
-const readModel = Schema.decodeUnknownOption(Model);
-
-const readModels = Schema.decodeUnknownOption(AvailableModels);
-
-const readLevels = Schema.decodeUnknownOption(AvailableThinkingLevels);
-
-const readCommands = Schema.decodeUnknownOption(AvailableCommands);
-
-const readStatistics = Schema.decodeUnknownOption(SessionStatistics);
-
-const readMessages = Schema.decodeUnknownOption(ContextMessages);
-
-const readPromptOutcome = Schema.decodeUnknownOption(PromptOutcome);
-
-function isHandled({ data }: Response): boolean {
-	return Option.exists(readPromptOutcome(data), ({ disposition }) => disposition === "handled");
+	return (data: Response["data"]) => Option.match(read(data), { onNone: () => otherwise, onSome: run });
 }

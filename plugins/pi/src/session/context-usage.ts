@@ -1,22 +1,14 @@
 import type { Count } from "../context-count.ts";
 import type { ConversationMessage, MessageOf } from "../messages.ts";
-import type { Commands } from "./commands.ts";
-import type { Configuration } from "./configuration.ts";
 
 import { Session } from "@jade/plugin-sdk/server";
 import { Context, Effect, Layer, Option, Ref } from "effect";
 
 import { countOf, emptyCount, partsOf, totalOf, withMessage } from "../context-count.ts";
+import { Commands } from "./commands.ts";
+import { Configuration } from "./configuration.ts";
 
 type Compaction = NonNullable<MessageOf<"compaction_end">["result"]>;
-
-type Parts = {
-	readonly configuration: Configuration;
-	readonly commands: Commands;
-
-	/** Whether the session goes on from one that Pi has in its files. */
-	readonly resumes: boolean;
-};
 
 /**
  * What a session uses: the tokens in its context, with what they are, and what it cost.
@@ -43,11 +35,14 @@ export class ContextUsage extends Context.Service<
 		readonly onCompaction: (compaction: Compaction) => Effect.Effect<void>;
 	}
 >()("@jade/pi/session/ContextUsage") {
-	public static readonly layer = ({ configuration, commands, resumes }: Parts) => {
+	/** `resumes` says whether the session goes on from one that Pi has in its files. */
+	public static readonly layer = (resumes: boolean) => {
 		return Layer.effect(
 			ContextUsage,
 			Effect.gen(function* () {
 				const session = yield* Session;
+				const commands = yield* Commands;
+				const configuration = yield* Configuration;
 
 				/** The count of the context, or nothing while Pi has not said what it holds. */
 				const count = yield* Ref.make<Option.Option<Count>>(resumes ? Option.none() : Option.some(emptyCount));

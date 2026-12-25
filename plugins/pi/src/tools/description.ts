@@ -1,7 +1,7 @@
 import type { ToolArguments } from "../messages.ts";
 import type { ToolCallCategory } from "@jade/plugin-sdk/contract";
 
-import { textIn } from "./arguments.ts";
+import { textsOf } from "@jade/plugin-sdk/contract";
 
 /** What a tool of Pi does, the verb of its title, and the argument that the verb is about, when one says it. */
 type Tool = { category: ToolCallCategory; verb: string; subject?: string };
@@ -29,7 +29,7 @@ export function titleOf(name: string, parameters: ToolArguments): string {
 
 	if (tool.subject === undefined) return tool.verb;
 
-	const subject = subjectOf(name, textIn(parameters, tool.subject));
+	const subject = subjectOf(name, textsOf(parameters)[tool.subject]);
 
 	return subject === undefined ? name : `${tool.verb} ${subject}`;
 }
@@ -48,7 +48,7 @@ function subjectOf(name: string, subject: string | undefined): string | undefine
 
 /** The files that a tool call reads or changes, as far as its arguments say. */
 export function locationsOf(parameters: ToolArguments): string[] {
-	const path = textIn(parameters, "path");
+	const { path } = textsOf(parameters);
 
 	return path === undefined ? [] : [path];
 }
