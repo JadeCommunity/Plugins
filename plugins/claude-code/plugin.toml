@@ -1,6 +1,6 @@
 identifier = "claude-code"
 name = "Claude Code"
-version = "0.3.0"
+version = "0.3.1"
 host_api_version = "0.7.0"
 interfaces = ["programs"]
 exports = ["driver"]
