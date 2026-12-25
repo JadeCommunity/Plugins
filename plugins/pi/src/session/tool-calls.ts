@@ -23,12 +23,18 @@ export const makeToolCalls = Effect.gen(function* () {
 	};
 
 	/** The arguments of a call are complete, so it gets the title, the category and the files that they give. */
-	const describe = Effect.fnUntraced(function* (toolCall: string, name: string, parameters: ToolArguments) {
+	const describe = Effect.fnUntraced(function* (
+		toolCall: string,
+		name: string,
+		parameters: ToolArguments,
+		parent?: string,
+	) {
 		yield* Ref.update(calls, HashMap.set(toolCall, parameters));
 
 		yield* session.publish({
 			kind: "session/toolCall",
 			toolCall,
+			parent,
 			title: titleOf(name, parameters),
 			category: categoryOf(name),
 			locations: locationsOf(parameters),
@@ -51,9 +57,12 @@ export const makeToolCalls = Effect.gen(function* () {
 
 		describe,
 
-		start: Effect.fnUntraced(function* ({ toolCallId, toolName, args = null }: MessageOf<"tool_execution_start">) {
-			// Pi announces a call before it runs it, but nothing needs that to hold.
-			if (!HashMap.has(yield* Ref.get(calls), toolCallId)) yield* describe(toolCallId, toolName, args);
+		start: Effect.fnUntraced(function* (execution: MessageOf<"tool_execution_start">) {
+			const { toolCallId, toolName, args = null, parentToolCallId } = execution;
+
+			// Pi announces the calls of the model before it runs them, and not those that another tool makes.
+			if (!HashMap.has(yield* Ref.get(calls), toolCallId))
+				yield* describe(toolCallId, toolName, args, parentToolCallId ?? undefined);
 
 			yield* publishStatus(toolCallId, "running");
 		}),

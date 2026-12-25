@@ -33,6 +33,30 @@ test("the title of a call says what the tool does, and names the tool when it is
 	expect(await titleOf("deploy", null)).toMatchObject({ emit: { title: "deploy", category: "other" } });
 });
 
+test("a tool that a script calls names the call of the script", async () => {
+	const { receive } = await openSession();
+
+	const start = (toolCallId: string, toolName: string, args: JsonValue, parentToolCallId: string | null) => {
+		return receive({ type: "tool_execution_start", toolCallId, toolName, args, parentToolCallId });
+	};
+
+	const [script] = await start("call", "codemode", { code: "return await tools.read({ path: 'a' })" }, null);
+	const [read] = await start("call/1", "read", { path: "a" }, "call");
+
+	expect(script).toEqual({
+		emit: {
+			kind: "session/toolCall",
+			session: "session-1",
+			toolCall: "call",
+			title: "Run a script",
+			category: "runTools",
+			locations: [],
+		},
+	});
+
+	expect(read).toMatchObject({ emit: { toolCall: "call/1", parent: "call", title: "Read a", category: "read" } });
+});
+
 test("each block of an edit becomes a diff, and a block without both texts does not", async () => {
 	const { receive } = await openSession();
 

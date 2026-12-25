@@ -50,6 +50,17 @@ test("a replay gives the steps that differ, with the line of each one", async ()
 	expect(Recording.sent(replayed)).toEqual([7, prompt]);
 });
 
+test("an output can say when the agent wrote it", async () => {
+	const time = '{"type":"time"}';
+	const recording = readSteps(start, `{"output":${time},"time":9}`, `{"output":${time}}`);
+
+	const replayed = await Effect.runPromise(
+		Effect.flatMap(recording, (steps) => Recording.replay(steps, TestHost.inBun(plugin), "fixture")),
+	);
+
+	expect(Recording.sent(replayed)).toEqual([9, 9]);
+});
+
 test("a line that is no step fails, and the error names the recording and the line", async () => {
 	const failure = await Effect.runPromise(Effect.flip(readSteps(start, '{"outputs":[]}')));
 

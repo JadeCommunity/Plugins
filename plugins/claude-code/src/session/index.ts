@@ -38,6 +38,21 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (start:
 		if (!isQuestion) yield* permissions.ask(identifier, request);
 	});
 
+	/**
+	 * What a subagent does shows as tool calls inside the one that started it. The session model has no place for what it
+	 * writes.
+	 */
+	const onSubagentMessage = (message: ClaudeMessage, parent: string) => {
+		switch (message.type) {
+			case "assistant":
+				return toolCalls.startIn(parent, message.message.content);
+			case "user":
+				return toolCalls.onResults(message);
+			default:
+				return Effect.void;
+		}
+	};
+
 	const onTurnMessage = (message: Exclude<ClaudeMessage, MessageOf<"control_response">>) => {
 		switch (message.type) {
 			case "system":
@@ -64,9 +79,11 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (start:
 			// The answer to a request of the driver belongs to no turn, so a cancelled one does not hold it back.
 			if (message.type === "control_response") return yield* configuration.onAnswer(message.response);
 
-			if ((yield* turn.discards(message)) || isOfSubagent(message)) return;
+			if (yield* turn.discards(message)) return;
 
-			yield* onTurnMessage(message);
+			const parent = "parent_tool_use_id" in message ? message.parent_tool_use_id : undefined;
+
+			yield* parent ? onSubagentMessage(message, parent) : onTurnMessage(message);
 		}),
 
 		onPrompt: turn.start,
@@ -79,8 +96,3 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (start:
 
 	return opened;
 });
-
-/** The session model has no subagents yet, so what they write and what their tools give is left out. */
-function isOfSubagent(message: ClaudeMessage): boolean {
-	return "parent_tool_use_id" in message && message.parent_tool_use_id !== null;
-}

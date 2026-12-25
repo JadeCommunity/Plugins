@@ -33,6 +33,35 @@ test("thinking streams as thinking blocks of the same message", async () => {
 	]);
 });
 
+test("the first piece of a thought says when it started, because its text can come at once at the end", async () => {
+	const { receive, setTime } = await openSession();
+
+	const thought = async (...pieces: string[]) => {
+		const contents = [];
+
+		for (const text of pieces) contents.push(...(await receive(piece("thinking_delta", text))));
+
+		return contents;
+	};
+
+	await receive(assistantStart(9));
+
+	setTime(1000);
+	await receive({ type: "message_update", assistantMessageEvent: { type: "thinking_start", contentIndex: 0 } });
+	setTime(7000);
+
+	expect(await thought("Let me ", "see")).toEqual([
+		{ emit: expect.objectContaining({ content: { type: "thinking", text: "Let me ", startedAt: 1000 } }) },
+		{ emit: expect.objectContaining({ content: { type: "thinking", text: "see" } }) },
+	]);
+
+	await receive(assistantStart(10));
+
+	expect(await thought("Again")).toEqual([
+		{ emit: expect.objectContaining({ content: { type: "thinking", text: "Again" } }) },
+	]);
+});
+
 test("a member that Pi sets to null is one that it leaves out", async () => {
 	const { receive, log } = await openSession();
 

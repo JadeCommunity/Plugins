@@ -112,6 +112,18 @@ therefore publishes the options again when the agent refuses it.
 The host checked the bytes of an image: they are of its media type and at most 8 MiB. A prompt takes at most 12 MiB as
 JSON, and that fits in the memory of a plugin with the copies that `JSON.stringify` and `session.send` make.
 
+### Tools inside tools
+
+A tool call that runs inside another one names it with `parent`, such as a tool that a script calls or one of a subagent.
+The category `runTools` is for a tool that does nothing but run others. A client can leave its call out and show what it
+ran.
+
+### Thoughts
+
+The host notes when the pieces of a thought came, and a client shows how long it took. When the agent says that a thought
+started before it gives any text of it, the first piece says so with `startedAt`. Some providers give the whole text at
+once, at the end.
+
 ### Messages of the agent
 
 The host gives the driver each line that the agent writes. The SDK reads it as JSON, decodes it with the schema in `message`

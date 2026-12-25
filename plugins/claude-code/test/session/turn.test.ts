@@ -132,6 +132,28 @@ testEverywhere("the text and the thinking of a message come together, and a new 
 	});
 });
 
+testEverywhere("the first piece of a thought says when it started", (host) => {
+	return Effect.gen(function* () {
+		const session = yield* openTurn(host);
+		const streamed = (event: JsonValue) => session.write({ type: "stream_event", event });
+		const piece = (thinking: string) => {
+			return streamed({ type: "content_block_delta", delta: { type: "thinking_delta", thinking } });
+		};
+
+		yield* streamed({ type: "message_start", message: { id: "msg_1" } });
+		host.setTime(1000);
+		yield* streamed({ type: "content_block_start", content_block: { type: "thinking", thinking: "" } });
+		host.setTime(7000);
+
+		const pieces = [...(yield* piece("Let me ")), ...(yield* piece("see"))];
+
+		expect(updatesOf(pieces, "session/messageChunk").map(({ content }) => content)).toEqual([
+			{ type: "thinking", text: "Let me ", startedAt: 1000 },
+			{ type: "thinking", text: "see" },
+		]);
+	});
+});
+
 testEverywhere("a failed tool call makes no diff", (host) => {
 	return Effect.gen(function* () {
 		const session = yield* openTurn(host);
@@ -145,7 +167,7 @@ testEverywhere("a failed tool call makes no diff", (host) => {
 	});
 });
 
-testEverywhere("what a subagent writes is left out", (host) => {
+testEverywhere("what a subagent writes is left out when no call of the session started it", (host) => {
 	return Effect.gen(function* () {
 		const session = yield* openTurn(host);
 

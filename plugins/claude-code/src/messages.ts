@@ -36,6 +36,9 @@ const Delta = openUnion("type", {
 
 const StreamEvent = openUnion("type", {
 	message_start: { message: Schema.Struct({ id: maybe(Schema.String) }) },
+
+	/** A block starts, such as a thought. Its text can come much later. */
+	content_block_start: { content_block: Schema.Struct({ type: Schema.String }) },
 	content_block_delta: { delta: Delta },
 });
 

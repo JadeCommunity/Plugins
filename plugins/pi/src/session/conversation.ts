@@ -4,7 +4,7 @@ import type { Notices } from "./notices.ts";
 import type { StopReason } from "@jade/plugin-sdk/contract";
 
 import { Session } from "@jade/plugin-sdk/server";
-import { Effect, Option, Ref } from "effect";
+import { Clock, Effect, Option, Ref } from "effect";
 
 import { messageContent } from "../content.ts";
 
@@ -42,13 +42,23 @@ export const makeConversation = Effect.fnUntraced(function* (configuration: Conf
 		});
 	});
 
+	/** When the thought started whose text has not come yet, in milliseconds since the Unix epoch. */
+	const thinkingSince = yield* Ref.make<number | undefined>(undefined);
+
 	return {
 		start: Effect.fnUntraced(function* (message: ConversationMessage) {
 			if (message.role !== "assistant") return;
 
 			yield* Ref.set(streaming, Option.some(identifierOf(message)));
+			yield* Ref.set(thinkingSince, undefined);
 			yield* Ref.set(ending, {});
 		}),
+
+		/**
+		 * The model started to think. A provider can hold the text back and give it at once at the end, so the first piece of
+		 * the thought says when it started.
+		 */
+		startThought: Effect.flatMap(Clock.currentTimeMillis, (now) => Ref.set(thinkingSince, now)),
 
 		/** Publishes a piece of the message that streams. */
 		publishPiece: Effect.fnUntraced(function* (type: "text" | "thinking", text: string) {
@@ -56,11 +66,13 @@ export const makeConversation = Effect.fnUntraced(function* (configuration: Conf
 
 			if (Option.isNone(message)) return;
 
+			const startedAt = type === "thinking" ? yield* Ref.getAndSet(thinkingSince, undefined) : undefined;
+
 			yield* session.publish({
 				kind: "session/messageChunk",
 				message: message.value,
 				role: "assistant",
-				content: { type, text },
+				content: type === "thinking" ? { type, text, startedAt } : { type, text },
 			});
 		}),
 

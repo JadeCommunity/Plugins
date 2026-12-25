@@ -57,6 +57,9 @@ export type ToolArguments = typeof ToolArguments.Type;
 /** The change of an assistant message that streams. */
 const StreamEvent = openUnion("type", {
 	text_delta: { delta: Schema.String },
+
+	/** The model started to think. The text can come much later. */
+	thinking_start: {},
 	thinking_delta: { delta: Schema.String },
 
 	/** The model started a tool call. Its arguments still stream. */
@@ -81,6 +84,9 @@ const toolExecution = {
 	toolCallId: Schema.String,
 	toolName: Schema.String,
 	args: Schema.optionalKey(ToolArguments),
+
+	/** The call that this one runs in, such as a script of `codemode`. */
+	parentToolCallId: maybe(Schema.String),
 };
 
 /**
