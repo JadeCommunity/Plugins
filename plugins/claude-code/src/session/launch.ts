@@ -1,5 +1,7 @@
 import type { SessionStart, SettingValues } from "@jade/plugin-sdk/server";
 
+import { argumentOf } from "@jade/plugin-sdk/server";
+
 import { defaultModel } from "../models.ts";
 
 /**
@@ -39,16 +41,12 @@ const environment = { CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" };
 export function launchOf({ agentSession, model, mode }: SessionStart<SettingValues>) {
 	const parameters = [
 		...sessionArguments,
-		...option("--resume", agentSession),
-		...option("--model", model?.model === defaultModel ? undefined : model?.model),
-		...option("--effort", model?.effort),
+		...argumentOf("--resume", agentSession),
+		...argumentOf("--model", model?.model === defaultModel ? undefined : model?.model),
+		...argumentOf("--effort", model?.effort),
 		// The settings of the person can name another default, so the mode `default` goes too.
-		...option("--permission-mode", mode),
+		...argumentOf("--permission-mode", mode),
 	];
 
 	return { arguments: parameters, environment };
-}
-
-function option(name: string, value: string | undefined): string[] {
-	return value === undefined ? [] : [name, value];
 }

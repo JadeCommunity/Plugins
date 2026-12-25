@@ -3,7 +3,7 @@ import type { OfferRun } from "@jade/plugin-sdk/server";
 
 import { Effect, Option, Ref } from "effect";
 
-import { effortIn, modelsIn, permissionModeIn } from "./answers.ts";
+import { effortIn, initialized } from "./answers.ts";
 import { agentModel } from "./models.ts";
 import { permissionModes } from "./modes.ts";
 import { controlRequest, getSettings, initialize, numberedRequest, settingsRequest } from "./requests.ts";
@@ -29,10 +29,10 @@ export const offer = Effect.fnUntraced(function* () {
 		if (request !== initializeRequest) return Option.none();
 
 		const defaultEffort = yield* Ref.get(effort);
-		const defaultMode = permissionModeIn(response);
+		const { models, permissionMode: defaultMode } = initialized(response);
 
 		return Option.some({
-			models: modelsIn(response).map((model) => agentModel(model, defaultEffort)),
+			models: models.map((model) => agentModel(model, defaultEffort)),
 			modes: permissionModes(defaultMode),
 			defaultMode,
 		});
