@@ -9,7 +9,7 @@ import { testEverywhere } from "./support.ts";
 type Status = Effect.Success<ReturnType<TestHost.TestHost["detect"]>>;
 
 const signInHint =
-	"Claude Code is not signed in. Sign in on the host with `claude auth login`, then refresh the agents.";
+	"Claude Code is not signed in. Sign in on the host with `claude auth login`, then look for agents again.";
 
 /** A `claude` that prints `version` for `--version`, and ends with `status` for `auth status`. */
 function claude(version: string, status = 0): TestPrograms {
