@@ -430,6 +430,12 @@ export type PermissionContent =
 
 /** One answer that a permission request offers. */
 export type PermissionOption = {
+	/**
+	 * How many characters are missing at the end of the name, because it is
+	 * longer than what an option carries. The name then ends with an ellipsis.
+	 * Left out when it is whole.
+	 */
+	readonly charactersLeftOut?: number;
 	readonly identifier: PermissionOptionIdentifier;
 	readonly kind: PermissionOptionKind;
 	/** The label of the option, for the person. */
@@ -458,6 +464,12 @@ export type PermissionOptionKind =
  * (D-0028). A plugin never answers one itself (D-0034).
  */
 export type PermissionRequest = {
+	/**
+	 * How many characters are missing at the end of the title and of the detail
+	 * together, because they are longer than what a request carries. A text that
+	 * misses some ends with an ellipsis. Left out when both are whole.
+	 */
+	readonly charactersLeftOut?: number;
 	/**
 	 * What the person allows, as far as the title does not say it (T-0186).
 	 *
@@ -529,6 +541,12 @@ export type ProposedText = {
  * (D-0080). A plugin never answers one itself.
  */
 export type Question = {
+	/**
+	 * How many characters are missing at the end of the title and of the detail
+	 * together, because they are longer than what a question carries. A text that
+	 * misses some ends with an ellipsis. Left out when both are whole.
+	 */
+	readonly charactersLeftOut?: number;
 	/** More about the question, when the agent gives it. */
 	readonly detail?: string;
 	readonly identifier: QuestionIdentifier;
@@ -554,6 +572,13 @@ export type QuestionInput =
 
 /** One option of a question. */
 export type QuestionOption = {
+	/**
+	 * How many characters are missing at the end of the label and of the
+	 * description together, because they are longer than what an option carries.
+	 * A text that misses some ends with an ellipsis. Left out when both are
+	 * whole.
+	 */
+	readonly charactersLeftOut?: number;
 	readonly description?: string;
 	readonly identifier: QuestionOptionIdentifier;
 	/** The label of the option, for the person. */
@@ -578,6 +603,13 @@ export type SessionDetailsUpdate = {
 	readonly title?: string;
 	readonly updatedAt?: Timestamp;
 };
+
+/**
+ * Jade's identifier of a session. The host makes it when the session
+ * enters the index, and it never changes (D-0071). The agent's own
+ * identifier is an [`AgentSessionIdentifier`], kept beside it.
+ */
+export type SessionIdentifier = string;
 
 /**
  * A slash command that an agent announces, which the person runs by sending
@@ -728,7 +760,13 @@ export type ToolCallUpdate = {
 	readonly locations?: ReadonlyArray<string>;
 	/** The tool call that this one runs in, as in `ToolCall`. */
 	readonly parent?: ToolCallIdentifier;
+	/** The session that the tool call started, as in `ToolCall`. */
+	readonly startedSession?: SessionIdentifier;
 	readonly status?: ToolCallStatus;
+	/**
+	 * What the tool call does. The host shortens a long one, which then ends with
+	 * an ellipsis.
+	 */
 	readonly title?: string;
 	/** The tool call that the update adds or changes. */
 	readonly toolCall: ToolCallIdentifier;
