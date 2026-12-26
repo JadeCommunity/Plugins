@@ -249,10 +249,11 @@ export type Action = ActionEmit | ActionWrite | ActionAskPermission | ActionAskQ
  * `session/question`, `session/queuedPrompt`, `session/queue` and
  * `session/snapshot` are the host's: the other actions and the host
  * make them. So is a block of the type `image`, because the host
- * keeps the bytes. So are the state of the session, whether it
+ * keeps the bytes, and the senders of a message. So are the state of the session, whether it
  * settles after its turn, whether it waits for the person, whether
  * its queue is paused and its error, which a `session/details`
- * update leaves out.
+ * update leaves out. The host shortens the title of a tool call to 4
+ * KiB and its command to 128 KiB.
  */
 export interface ActionEmit {
   tag: 'emit',
@@ -270,6 +271,13 @@ export interface ActionWrite {
  * Asks the person for permission, with the JSON of a pending
  * `PermissionRequest`. Only a person answers it (D-0034). The answer
  * comes back as a command.
+ * 
+ * The host shortens the title and the detail to 129 KiB each, the
+ * contents to 128 KiB together and the name of an option to 4 KiB, and
+ * tells the person how much is missing. The driver does not hear of it:
+ * each option keeps its identifier, and the answer names that. The host
+ * refuses the action when it has more than 100 options or 1000 contents,
+ * or a change whose path is longer than 4 KiB.
  */
 export interface ActionAskPermission {
   tag: 'ask-permission',
@@ -278,6 +286,12 @@ export interface ActionAskPermission {
 /**
  * Asks the person a question, with the JSON of a pending `Question`.
  * The answer comes back as a command.
+ * 
+ * The host shortens the title and the detail to 129 KiB each, and the
+ * label and the description of an option and the placeholder of a field
+ * to 4 KiB each, as for a permission. It refuses the action when the
+ * question has more than 1000 options, or an initial text of more than 1
+ * MiB, because the person would send that back without its end.
  */
 export interface ActionAskQuestion {
   tag: 'ask-question',

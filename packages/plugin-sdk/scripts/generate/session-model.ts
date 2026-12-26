@@ -16,9 +16,10 @@ const given = ["AgentModel", "ConfigurationOptionChoice", "PermissionRequest", "
 /** The kinds of a union and the members of a record that the host or the SDK makes, so a plugin does not give them. */
 const leftOut: Partial<Record<string, string[]>> = {
 	ContentBlock: ["image"],
+	MessageUpdate: ["senders"],
 	PermissionRequest: ["answeredBy", "selectedOption", "status"],
 	Question: ["answer", "answeredBy", "status"],
-	SessionDetailsUpdate: ["error", "queuePaused", "settlesAfterTurn", "state", "waitingForPerson"],
+	SessionDetailsUpdate: ["error", "queuePaused", "settlesAfterTurn", "state", "waitingForPerson", "wokenTooOften"],
 	Update: [
 		"session/permissionRequest",
 		"session/question",
