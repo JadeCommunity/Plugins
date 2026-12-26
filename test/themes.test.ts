@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import Ajv from "ajv/dist/2020";
+import { formatHex, interpolate, wcagContrast } from "culori";
 
 import schema from "../schemas/theme.schema.json";
 
@@ -38,39 +39,6 @@ async function themeFiles(): Promise<string[]> {
 	}
 
 	return files;
-}
-
-/** The relative luminance of WCAG 2.2 for an opaque #rrggbb color. */
-function luminance(color: string): number {
-	const channelAt = (start: number) => {
-		const channel = Number.parseInt(color.slice(start, start + 2), 16) / 255;
-
-		return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-	};
-
-	return 0.2126 * channelAt(1) + 0.7152 * channelAt(3) + 0.0722 * channelAt(5);
-}
-
-function contrast(first: string, second: string): number {
-	const luminances = [luminance(first), luminance(second)];
-
-	return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
-}
-
-/** The opaque color that `part` of `color` gives over `surface`. */
-function over(color: string, part: number, surface: string): string {
-	const channels = [1, 3, 5].map((start) => {
-		const [front, back] = [color, surface].map((side) => Number.parseInt(side.slice(start, start + 2), 16)) as [
-			number,
-			number,
-		];
-
-		return Math.round(front * part + back * (1 - part))
-			.toString(16)
-			.padStart(2, "0");
-	});
-
-	return `#${channels.join("")}`;
 }
 
 /** The color of a token. The schema requires every token, so a missing one is a mistake of a test. */
@@ -130,7 +98,7 @@ test(`text reaches ${MINIMUM_TEXT_CONTRAST} to 1 and marks ${MINIMUM_MARK_CONTRA
 		];
 
 		for (const { color, surface, minimum } of pairs) {
-			const ratio = contrast(colorOf(theme, color), colorOf(theme, surface));
+			const ratio = wcagContrast(colorOf(theme, color), colorOf(theme, surface));
 
 			if (ratio < minimum) failures.push(`${theme.name}: ${color} on ${surface} is ${ratio.toFixed(2)} to 1`);
 		}
@@ -144,8 +112,9 @@ test("the second text of a marked row can be read in every theme", async () => {
 
 	for (const file of await themeFiles()) {
 		const theme = (await Bun.file(new URL(file, root)).json()) as Theme;
-		const row = over(colorOf(theme, "foreground"), MARKED_ROW, colorOf(theme, "card"));
-		const ratio = contrast(colorOf(theme, "muted-foreground"), row);
+		const layers = [colorOf(theme, "card"), colorOf(theme, "foreground")];
+		const row = formatHex(interpolate(layers, "rgb")(MARKED_ROW));
+		const ratio = wcagContrast(colorOf(theme, "muted-foreground"), row);
 
 		if (ratio < MINIMUM_TEXT_CONTRAST) failures.push(`${theme.name}: ${ratio.toFixed(2)} to 1`);
 	}
