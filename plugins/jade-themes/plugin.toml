@@ -1,6 +1,6 @@
 identifier = "jade-themes"
 name = "Jade themes"
-version = "0.5.0"
+version = "0.6.0"
 host_api_version = "0.5.0"
 themes = [
 	"themes/jade-dark.json",
