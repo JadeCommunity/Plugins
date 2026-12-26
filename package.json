@@ -8,6 +8,7 @@
 		],
 		"catalog": {
 			"@bytecodealliance/jco": "^1.44.0",
+			"@bytecodealliance/preview2-shim": "^0.32.4",
 			"@total-typescript/tsconfig": "^1.0.4",
 			"@types/bun": "^1.5.0",
 			"effect": "4.2.1",
