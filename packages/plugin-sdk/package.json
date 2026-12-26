@@ -16,6 +16,7 @@
 		"runner": "bun scripts/runner.ts"
 	},
 	"dependencies": {
+		"@bytecodealliance/preview2-shim": "catalog:",
 		"tsdown": "catalog:"
 	},
 	"devDependencies": {
