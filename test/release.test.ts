@@ -55,6 +55,7 @@ test("an archive holds what the host reads, and nothing of the machine that made
 
 	expect(entries.map((entry) => entry.replace(/^(\S+ \S+) +\d+ /, "$1 "))).toEqual([
 		"-rw-r--r-- 0/0 1970-01-01 00:00 dist/server.js",
+		"-rw-r--r-- 0/0 1970-01-01 00:00 extension/jade.ts",
 		"-rw-r--r-- 0/0 1970-01-01 00:00 icon.svg",
 		"-rw-r--r-- 0/0 1970-01-01 00:00 plugin.toml",
 	]);

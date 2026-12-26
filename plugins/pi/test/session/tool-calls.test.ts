@@ -27,6 +27,10 @@ test("the title of a call says what the tool does, and names the tool when it is
 	expect(await titleOf("ls", {})).toMatchObject({ emit: { title: "List .", category: "search" } });
 	expect(await titleOf("grep", { path: "src" })).toMatchObject({ emit: { title: "grep", locations: ["src"] } });
 	expect(await titleOf("deploy", null)).toMatchObject({ emit: { title: "deploy", category: "other" } });
+
+	expect(await titleOf("mcp__jade__start", { title: "Whole command", brief: "Read it" })).toMatchObject({
+		emit: { title: "Start a session: Whole command", category: "other" },
+	});
 });
 
 test("a call that runs a command has the first line in its title and all of them in the command", async () => {
@@ -43,6 +47,37 @@ test("a call that runs a command has the first line in its title and all of them
 			locations: [],
 		},
 	});
+});
+
+test("a call that starts a session says which one", async () => {
+	const { receive } = await openSession();
+
+	const end = (toolName: string, structuredContent?: JsonValue) => {
+		const content = [{ type: "text", text: "Started as the session 3f2a." }];
+
+		return receive({
+			type: "tool_execution_end",
+			toolCallId: "call",
+			toolName,
+			result: structuredContent === undefined ? { content } : { content, structuredContent },
+		});
+	};
+
+	// The whole result of the server, which has its own values one level down.
+	const result = { content: [], structuredContent: { session: "3f2a" } };
+	const [started] = await end("mcp__jade__start", result);
+
+	expect(started).toMatchObject({ emit: { status: "completed", startedSession: "3f2a" } });
+
+	for (const [toolName, other] of [
+		["mcp__jade__start", undefined],
+		["mcp__jade__start", { structuredContent: {} }],
+		["mcp__other__start", result],
+	] as const) {
+		const [ended] = await end(toolName, other);
+
+		expect(ended).toEqual({ emit: expect.not.objectContaining({ startedSession: expect.anything() }) });
+	}
 });
 
 test("a tool that a script calls names the call of the script", async () => {

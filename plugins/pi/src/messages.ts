@@ -110,7 +110,12 @@ const StreamEvent = openUnion("type", {
 
 export type StreamEvent = typeof StreamEvent.Type;
 
-const ToolResult = Schema.Struct({ content: Schema.optionalKey(Schema.Array(Block)) });
+const ToolResult = Schema.Struct({
+	content: Schema.optionalKey(Schema.Array(Block)),
+
+	/** What the tool gives to a script. For the tool of an MCP server, it is the whole result of the server. */
+	structuredContent: Schema.optionalKey(Schema.Unknown),
+});
 
 export type ToolResult = typeof ToolResult.Type;
 

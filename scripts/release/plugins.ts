@@ -4,13 +4,19 @@ import { Effect, Schema } from "effect";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
+/** What an agent of a `plugin.toml` says about its files. */
+const Agent = Schema.Struct({
+	icon: Schema.optionalKey(Schema.String),
+	files: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+
 /** What a `plugin.toml` says about its files. The host reads the rest, and refuses what it does not know. */
 const Manifest = Schema.Struct({
 	identifier: Schema.String,
 	version: Schema.String,
 	server: Schema.optionalKey(Schema.String),
 	themes: Schema.optionalKey(Schema.Array(Schema.String)),
-	agents: Schema.optionalKey(Schema.Array(Schema.Struct({ icon: Schema.optionalKey(Schema.String) }))),
+	agents: Schema.optionalKey(Schema.Array(Agent)),
 });
 
 /** A default plugin of this repository. */
@@ -45,7 +51,8 @@ export const readPlugins = Effect.gen(function* () {
 			const text = yield* Effect.promise(() => Bun.file(`${root}${path}`).text());
 			const manifest = yield* Schema.decodeUnknownEffect(Manifest)(Bun.TOML.parse(text)).pipe(Effect.orDie);
 			const { identifier, version, server, themes = [], agents = [] } = manifest;
-			const named = [server, ...themes, ...agents.map(({ icon }) => icon)].filter((file) => file !== undefined);
+			const filesOfAgents = agents.flatMap(({ icon, files = [] }) => [icon, ...files]);
+			const named = [server, ...themes, ...filesOfAgents].filter((file) => file !== undefined);
 
 			const plugin: DefaultPlugin = {
 				folder: `${root}${path.slice(0, -"plugin.toml".length)}`,

@@ -5,7 +5,7 @@ import { Session } from "@jade/plugin-sdk/server";
 import { Context, Effect, Layer } from "effect";
 
 import { toolOutput } from "../content.ts";
-import { categoryOf, commandOf, locationsOf, titleOf } from "../tools/description.ts";
+import { categoryOf, commandOf, locationsOf, startedSessionOf, titleOf } from "../tools/description.ts";
 import { diffsOf } from "../tools/diffs.ts";
 
 /** The tool calls of a session, which the model writes first and Pi runs then. */
@@ -105,6 +105,7 @@ export class ToolCalls extends Context.Service<
 						toolCall: toolCallId,
 						status: isError ? "failed" : "completed",
 						content: result ? toolOutput(result) : undefined,
+						startedSession: result ? startedSessionOf(toolName, result) : undefined,
 					});
 
 					const parameters = calls.get(toolCallId);
