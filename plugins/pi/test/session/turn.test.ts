@@ -100,7 +100,7 @@ test("the images of a prompt follow its text, both in the order of the person", 
 			write: {
 				id: "jade-5",
 				type: "prompt",
-				message: "Before\nBetween",
+				message: "Before\n\nBetween",
 				images: [
 					{ type: "image", data: "AAAA", mimeType: "image/png" },
 					{ type: "image", data: "BBBB", mimeType: "image/jpeg" },

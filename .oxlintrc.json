@@ -126,7 +126,14 @@
 	},
 	"overrides": [
 		{
-			"files": ["**/*.config.ts", "**/*.config.mts", "**/*.config.cts", "**/*.config.tsx", "**/*.d.ts"],
+			"files": [
+				"**/*.config.ts",
+				"**/*.config.mts",
+				"**/*.config.cts",
+				"**/*.config.tsx",
+				"**/*.d.ts",
+				"plugins/pi/extension/*.ts"
+			],
 			"rules": {
 				"import/no-default-export": "off"
 			}
