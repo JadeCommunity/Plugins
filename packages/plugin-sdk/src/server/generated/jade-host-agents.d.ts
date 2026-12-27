@@ -1,4 +1,4 @@
-/** @module Interface jade:host/agents@0.7.2 **/
+/** @module Interface jade:host/agents@0.7.3 **/
 /**
  * Detects an agent.
  * 

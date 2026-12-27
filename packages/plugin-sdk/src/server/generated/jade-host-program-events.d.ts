@@ -1,4 +1,4 @@
-/** @module Interface jade:host/program-events@0.7.2 **/
+/** @module Interface jade:host/program-events@0.7.3 **/
 /**
  * Tells the plugin that a program is over, once for each, in the instance
  * that started it. It comes after the call that started the program, so that

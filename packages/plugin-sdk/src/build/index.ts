@@ -6,7 +6,21 @@ import { fileURLToPath } from "node:url";
 export { readableStack } from "./readable-stack.ts";
 
 /** The only modules that a `server.js` can import, as the README of `jade-runner` in Host says. */
-const modulesOfTheHost = ["jade:host/programs", "jade:host/background-programs", "jade:host/changes"];
+const modulesOfTheHost = [
+	"jade:host/programs",
+	"jade:host/background-programs",
+	"jade:host/changes",
+	"jade:host/worktrees",
+];
+
+/** What a plugin has besides its agents. The bundle has the functions that the host calls for it. */
+export type ServerParts = {
+	/** A view of changes. */
+	readonly changes?: boolean;
+
+	/** What the plugin knows about repositories and their worktrees. */
+	readonly worktrees?: boolean;
+};
 
 /**
  * The configuration of tsdown that bundles the server side of a plugin into `dist/server.js`, with everything inside it.
@@ -15,14 +29,15 @@ const modulesOfTheHost = ["jade:host/programs", "jade:host/background-programs",
  * read the lines of an error, and `dist/server.js.map` has the lines of the sources for `readableStack`. The same sources
  * give the same bytes on every machine and in every folder.
  *
- * A plugin with a view of changes says so with `changes`, and its bundle then has the functions that the host calls for it.
+ * A plugin with a view of changes says so with `changes`, and one that knows repositories with `worktrees`.
  *
  * @example
  * // tsdown.config.ts
  * export default serverConfiguration();
  */
-export function serverConfiguration({ changes = false }: { readonly changes?: boolean } = {}): UserConfig {
-	const entry = changes ? "../server/entry-changes.ts" : "../server/entry.ts";
+export function serverConfiguration({ changes = false, worktrees = false }: ServerParts = {}): UserConfig {
+	const parts = ["entry", ...(changes ? ["changes"] : []), ...(worktrees ? ["worktrees"] : [])];
+	const entry = `../server/${parts.join("-")}.ts`;
 
 	return {
 		entry: { server: fileURLToPath(new URL(entry, import.meta.url)) },

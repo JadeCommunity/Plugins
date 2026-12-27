@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** The worlds of `wit/host.wit` that a plugin can have parts of. Together they have every interface. */
-const worlds = ["driver-entry", "program-entry", "changes-entry"];
+const worlds = ["driver-entry", "program-entry", "changes-entry", "worktrees-entry"];
 
 /** The types of the interfaces of `wit/host.wit`, by the name of their file, as jco writes them. */
 export async function hostInterfaces(host: string): Promise<Map<string, string>> {

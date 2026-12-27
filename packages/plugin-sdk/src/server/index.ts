@@ -12,6 +12,7 @@ export type { ChangesView, FileRequest, Look } from "./changes.ts";
 export type { Detection, OldestVersion } from "./detection.ts";
 export type { ProgramLimits, ProgramOutput } from "./programs.ts";
 export type { JsonValue } from "./session.ts";
+export type { CheckedWorktree, Worktrees } from "./worktrees.ts";
 
 export * as Agent from "./agent.ts";
 export { argumentOf } from "./arguments.ts";

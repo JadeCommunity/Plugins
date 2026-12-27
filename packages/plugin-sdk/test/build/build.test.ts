@@ -44,20 +44,28 @@ test("a build gives one module that exports what the runner calls and imports on
 	expect(imports).toEqual([{ kind: "import-statement", path: "jade:host/programs" }]);
 });
 
-test("a plugin with a view of changes exports and imports what that needs", async () => {
+const parts = [
+	{ parts: { changes: true }, events: ["changeEvents"], modules: ["jade:host/changes"] },
+	{ parts: { worktrees: true }, events: ["worktreeEvents"], modules: ["jade:host/worktrees"] },
+	{
+		parts: { changes: true, worktrees: true },
+		events: ["changeEvents", "worktreeEvents"],
+		modules: ["jade:host/changes", "jade:host/worktrees"],
+	},
+];
+
+test.each(parts)("a plugin with $parts exports and imports what that needs", async ({ parts, events, modules }) => {
 	await Bun.write(join(folder, "src/server.ts"), emptyPlugin);
-	await build({ ...serverConfiguration({ changes: true }), config: false, cwd: folder, logLevel: "silent" });
+	await build({ ...serverConfiguration(parts), config: false, cwd: folder, logLevel: "silent" });
 
 	const server = await Bun.file(join(folder, "dist/server.js")).text();
 	const { exports, imports } = new Bun.Transpiler({ loader: "js" }).scan(server);
 
-	expect(exports.toSorted()).toEqual(["agents", "changeEvents", "driver", "programEvents"]);
+	expect(exports.toSorted()).toEqual(["agents", "driver", "programEvents", ...events].toSorted());
 
-	expect(imports.map(({ path }) => path).toSorted()).toEqual([
-		"jade:host/background-programs",
-		"jade:host/changes",
-		"jade:host/programs",
-	]);
+	expect(imports.map(({ path }) => path).toSorted()).toEqual(
+		["jade:host/background-programs", "jade:host/programs", ...modules].toSorted(),
+	);
 });
 
 test("two builds in different folders have the same bytes, and the texts in the source map hold no path", async () => {

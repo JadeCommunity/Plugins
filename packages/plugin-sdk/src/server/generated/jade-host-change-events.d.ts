@@ -1,4 +1,4 @@
-/** @module Interface jade:host/change-events@0.7.2 **/
+/** @module Interface jade:host/change-events@0.7.3 **/
 /**
  * Asks what changed where a session works. The host asks when a turn of the
  * session ended, when a client opens the view, and when the person asks. While a
@@ -27,7 +27,9 @@ export interface Look {
    */
   session: string,
   /**
-   * The absolute path of the folder where the agent of the session runs.
+   * The absolute path of the folder where the agent of the session runs. Empty
+   * when the session is gone: the plugin forgets it, and what it answers has no
+   * meaning.
    */
   folder: string,
   /**

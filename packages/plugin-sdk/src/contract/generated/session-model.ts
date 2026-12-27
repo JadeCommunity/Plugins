@@ -585,6 +585,30 @@ export type PlanUpdate = {
 };
 
 /**
+ * The repositories in which a session of a project can work: what a plugin answers, and
+ * the result of `project/list_repositories`.
+ */
+export type ProjectRepositories = {
+	/** The repository that has the folder of the project, or else those right inside of it. */
+	readonly repositories: ReadonlyArray<ProjectRepository>;
+};
+
+/** A repository in which a session of a project can work. */
+export type ProjectRepository = {
+	/** The branch of the first folder, from which a new one starts. Left out, it has none. */
+	readonly branch?: string;
+	/** The first folder of the repository, which a [`NewWorktree`] names. */
+	readonly folder: string;
+	/**
+	 * Whether the repository has the folder of the project. The agent of a session then
+	 * runs inside of its worktree.
+	 */
+	readonly hasProject?: boolean;
+	/** The worktrees that are there, without the first folder. */
+	readonly worktrees?: ReadonlyArray<RepositoryWorktree>;
+};
+
+/**
  * A change of a file that an agent wants to make. Nothing changed yet, and
  * nothing does when the person refuses, so it is no `Diff` of the transcript.
  */
@@ -666,6 +690,14 @@ export type QuestionOption = {
 	readonly identifier: QuestionOptionIdentifier;
 	/** The label of the option, for the person. */
 	readonly label: string;
+};
+
+/** A worktree that a session can take. */
+export type RepositoryWorktree = {
+	/** The branch of the worktree. Left out, it has none. */
+	readonly branch?: string;
+	/** The absolute path of the worktree, which an [`ExistingWorktree`] names. */
+	readonly folder: string;
 };
 
 /** An option that takes one of a list of values. */
@@ -881,6 +913,37 @@ export type Usage = {
 export type UsageUpdate = {
 	readonly usage: Usage;
 };
+
+/** What a plugin answers about a worktree that Jade is about to take away. */
+export type WorktreeCheck = {
+	/** Why it has to stay. Without a reason, nothing would be lost with it. */
+	readonly holds: ReadonlyArray<WorktreeHold>;
+};
+
+/** A reason to keep a worktree. */
+export type WorktreeHold = {
+	/** How many files, commits or folders there are. Left out, nobody counted. */
+	readonly count?: number;
+	readonly kind: WorktreeHoldKind;
+	/** The first of the files or folders, inside of the worktree. */
+	readonly paths?: ReadonlyArray<string>;
+	/**
+	 * What kept the plugin from finding it out, for the person. Without it the reason is
+	 * certain.
+	 */
+	readonly problem?: string;
+};
+
+/** Why Jade does not take a worktree away. */
+export type WorktreeHoldKind =
+	/** It has files that are not committed. */
+	| "files"
+	/** It has ignored files that nothing makes again, as far as the plugin knows. */
+	| "ignoredFiles"
+	/** It has commits that are not known to be on the main branch or in a merged pull request. */
+	| "commits"
+	/** Another repository or worktree is inside of it. */
+	| "nested";
 
 /** What a driver publishes about its session. The member `kind` says what the update is, and the SDK adds the session. */
 export type SessionUpdate =

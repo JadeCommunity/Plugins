@@ -1,4 +1,4 @@
-/** @module Interface jade:host/background-programs@0.7.2 **/
+/** @module Interface jade:host/background-programs@0.7.3 **/
 /**
  * Starts a program with arguments in `folder`, and returns its number, which
  * no other program of the plugin has while the host runs.
