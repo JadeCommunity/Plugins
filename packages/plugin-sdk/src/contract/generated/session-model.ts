@@ -7,6 +7,11 @@ import { Schema } from "effect";
 
 import { openEnumeration, openUnion } from "../open-union.ts";
 
+/** What the files on the disk are compared with. */
+export const Comparison = openEnumeration(["mainBranch", "uncommitted"]);
+
+export type Comparison = typeof Comparison.Type;
+
 /** The value of a select option. */
 export const SelectValue = Schema.Struct({
 	/** One of the values of the option's choices. */
@@ -207,6 +212,23 @@ export type BooleanControl = {
 	readonly currentValue: boolean;
 };
 
+/**
+ * What the list of the sessions shows of the changes of one, compared with the main
+ * branch.
+ */
+export type ChangeMarks = {
+	/** The branch on which the session works, when it is one that the row can name. */
+	readonly branch?: string;
+	/**
+	 * The lines that the session added and removed. What others changed in a folder
+	 * that it shares does not count.
+	 */
+	readonly linesAdded: number;
+	readonly linesRemoved: number;
+	/** In how many worktrees the session works. Left out for none. */
+	readonly worktrees?: number;
+};
+
 /** How much of a file a proposed change sets. */
 export type ChangeScope =
 	/** The change is in one place of the file, and the rest stays. */
@@ -215,6 +237,56 @@ export type ChangeScope =
 	| "everyPlace"
 	/** The new text becomes the whole file. It replaces what a file at that path holds, and otherwise makes the file. */
 	| "wholeFile";
+
+/** A file that changed, without its content. */
+export type ChangedFile = {
+	/** Whether the content is no text, so that it has no lines. */
+	readonly binary?: boolean;
+	readonly change: FileChange;
+	readonly linesAdded: number;
+	readonly linesRemoved: number;
+	/** The path that a renamed file had. */
+	readonly oldPath?: string;
+	/** The path of the file in its repository. */
+	readonly path: string;
+};
+
+/** Files that changed, with their numbers. */
+export type ChangedFiles = {
+	/** How many files changed, with those that the list leaves out. So do the lines. */
+	readonly count: number;
+	/** The files, up to 1000 of them. */
+	readonly files: ReadonlyArray<ChangedFile>;
+	readonly linesAdded: number;
+	readonly linesRemoved: number;
+};
+
+/** A repository, or a worktree of one, in which a session works. */
+export type ChangedRepository = {
+	/** The branch, or nothing when the folder is on none. */
+	readonly branch?: string;
+	/** What the files are compared with here, such as `main`. */
+	readonly comparedWith: string;
+	/**
+	 * What the session changed: everything in a folder that it has for itself, and in
+	 * one that it shares the files that its agent said it edited.
+	 */
+	readonly edited: ChangedFiles;
+	/**
+	 * The absolute path of the folder on the host. It tells the repositories of a
+	 * session apart.
+	 */
+	readonly folder: string;
+	/** Whether the folder is a worktree beside the first one of the repository. */
+	readonly isWorktree?: boolean;
+	/** The name of the repository, for the person. */
+	readonly name: string;
+	/**
+	 * The other changes in a folder that the session shares. Nobody can say who made
+	 * them.
+	 */
+	readonly others?: ChangedFiles;
+};
 
 /**
  * A question answered by picking among options, or in the person's own words
@@ -365,6 +437,17 @@ export type DiffUpdate = {
 	readonly path: string;
 	readonly toolCall?: ToolCallIdentifier;
 };
+
+/** How a file changed. */
+export type FileChange =
+	/** The file is new, also when nobody added it to a commit yet. */
+	| "added"
+	/** The content or the mode of the file changed. */
+	| "modified"
+	/** The file is gone. */
+	| "deleted"
+	/** The file has another path, and maybe another content. */
+	| "renamed";
 
 /**
  * The images that a model takes in a prompt, as the plugin of its agent says

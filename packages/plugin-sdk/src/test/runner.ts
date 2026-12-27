@@ -1,4 +1,6 @@
+import type { HostBackgroundPrograms } from "../server/make-background.ts";
 import type { HostPrograms } from "../server/programs.ts";
+import type { ChangesServer, HostChanges } from "../server/serve-changes.ts";
 import type { Answer, Server } from "../server/serve.ts";
 
 import { readFileSync } from "node:fs";
@@ -30,20 +32,32 @@ const isLoadError = Schema.is(Schema.Struct({ payload: Failure }));
 export type LogLevel = "debug" | "information" | "warning" | "error";
 
 type Imports = ReturnType<typeof wasi> & {
+	"jade:host/background-programs": HostBackgroundPrograms;
+	"jade:host/changes": HostChanges;
 	"jade:host/programs": HostPrograms;
 	"jade:runner/reports": { fail: (failure: Failure) => void; log: (level: LogLevel, text: string) => void };
 };
 
 /** An instance of the component `jade-runner`. */
-type Instance = Server & { script: { load: (source: string, driver: boolean) => void } };
+type Instance = PluginServer & {
+	script: { load: (source: string, driver: boolean, programEvents: boolean, changeEvents: boolean) => void };
+};
 
 type RunnerModule = {
 	instantiate: (getCoreModule: (path: string) => WebAssembly.Module, imports: Imports) => Instance;
 };
 
+/** What the host calls in a plugin. One without a view of changes has no functions for it. */
+export type PluginServer = Server & ChangesServer;
+
 /** What the test gives the plugin, and where its log goes. */
 export type RunnerHost = {
 	readonly programs: HostPrograms;
+	readonly background: HostBackgroundPrograms;
+	readonly changes: HostChanges;
+
+	/** Whether the plugin has a view of changes. */
+	readonly hasChanges: boolean;
 	readonly log: (level: LogLevel, text: string) => void;
 	readonly now: () => number;
 };
@@ -74,6 +88,8 @@ export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: R
 
 	const instance = instantiate((path) => compiled(path), {
 		...wasi(host.now),
+		"jade:host/background-programs": host.background,
+		"jade:host/changes": host.changes,
 		"jade:host/programs": host.programs,
 		"jade:runner/reports": {
 			log: host.log,
@@ -83,10 +99,10 @@ export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: R
 		},
 	});
 
-	yield* Effect.sync(() => load(instance, source, sourceMap));
+	yield* Effect.sync(() => load(instance, source, sourceMap, host.hasChanges));
 
 	/** Runs a call. The runner reports a failure of the plugin beside the answer, which then means nothing. */
-	const call = <Value>(run: (server: Server) => Answer<Value>): Answer<Value> => {
+	const call = <Value>(run: (server: PluginServer) => Answer<Value>): Answer<Value> => {
 		failure = undefined;
 
 		const answer = run(instance);
@@ -107,9 +123,9 @@ async function bundleOf(plugin: string): Promise<Bundle> {
 	return { source: await read("server.js"), sourceMap: await read("server.js.map") };
 }
 
-function load(instance: Instance, source: string, sourceMap: string): void {
+function load(instance: Instance, source: string, sourceMap: string, hasChanges: boolean): void {
 	try {
-		instance.script.load(source, true);
+		instance.script.load(source, true, hasChanges, hasChanges);
 	} catch (error) {
 		throw isLoadError(error) ? errorOf(error.payload, sourceMap) : error;
 	}

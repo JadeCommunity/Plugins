@@ -86,7 +86,72 @@ const agent = Agent.make(
 export const plugin = Plugin.make({ agents: [agent] });
 ```
 
-`plugins/pi` is a longer example. Its `detect` uses `supportSince`, which compares the version of an agent with the oldest
+### A plugin with a view of changes
+
+A plugin can show what changed where a session works, and needs no agent for it. Its `plugin.toml` has
+`interfaces = ["background-programs"]` and a view:
+
+```toml
+[[views]]
+kind = "changes"
+name = "Changes"
+icon = "icon.svg"
+```
+
+The client draws the view, and the plugin gives the data:
+
+```ts
+import { BackgroundPrograms, FileChangeContent, Plugin } from "@jade/plugin-sdk/server";
+import { Effect } from "effect";
+
+export const plugin = Plugin.make({
+	changes: {
+		look: Effect.fnUntraced(function* ({ folder, edited }) {
+			const programs = yield* BackgroundPrograms;
+			const { standardOutput } = yield* programs.run("git", ["diff", "--name-only", "-z", "HEAD"], { folder });
+			const paths = standardOutput.split("\0").slice(0, -1);
+			const isEdited = (path: string) => edited.includes(`${folder}/${path}`);
+
+			const listOf = (some: string[]) => {
+				const files = some.map((path) => ({ path, change: "modified" as const, linesAdded: 0, linesRemoved: 0 }));
+
+				return { files, count: files.length, linesAdded: 0, linesRemoved: 0 };
+			};
+
+			const repository = {
+				folder,
+				name: "The project",
+				comparedWith: "HEAD",
+				edited: listOf(paths.filter(isEdited)),
+				others: listOf(paths.filter((path) => !isEdited(path))),
+			};
+
+			return { marks: { linesAdded: 0, linesRemoved: 0 }, repositories: [repository] };
+		}),
+
+		readFile: Effect.fnUntraced(function* ({ repository, path }) {
+			const programs = yield* BackgroundPrograms;
+			const { output } = yield* programs.keep("git", ["diff", "HEAD", "--", path], { folder: repository });
+
+			return FileChangeContent.Patch(output);
+		}),
+	},
+});
+```
+
+The host decides when to look, and gives each look everything that it needs, so a plugin works without a memory. It waits
+30 seconds. The person reads the message of an error.
+
+`BackgroundPrograms` runs programs beside the plugin, in a folder that the host allows. `run` gives what a program wrote.
+`keep` leaves a large output in the host, which gives it to the client without a way through the plugin. Both fail with
+`BackgroundProgramFailed`, whose `reason` says what happened.
+
+A look goes on from one program to the next in several calls of the host. It must wait for nothing but programs: a timer
+stops when a call ends. `plugins/git` is a longer example.
+
+### A larger agent
+
+`plugins/pi` is a longer example of an agent. Its `detect` uses `supportSince`, which compares the version of an agent with the oldest
 one that the plugin supports. A program gets 10 seconds and 4096 bytes of output when `Programs.run` has no other limits.
 
 ### Errors
@@ -232,8 +297,10 @@ import { serverConfiguration } from "@jade/plugin-sdk/build";
 export default serverConfiguration();
 ```
 
-`tsdown` then bundles `src/server.ts` with everything it uses into `dist/server.js`. The only import that can stay is that
-of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and the file that
+A plugin with a view of changes writes `serverConfiguration({ changes: true })`.
+
+`tsdown` then bundles `src/server.ts` with everything it uses into `dist/server.js`. The only imports that can stay are
+those of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and the file that
 imports it. `devenv tasks run plugins:build` builds every plugin of this repository.
 
 The bundle is not minified. `logs/plugins.log` names lines of `server.js`, and `readableStack` puts the lines of the
@@ -243,7 +310,8 @@ folder.
 ## Tests
 
 `TestHost` calls a plugin as the host does and gives what the plugin asked for, with its JSON decoded. The programs that
-the plugin runs are functions of the test.
+the plugin runs are functions of the test. For a view of changes, `background` runs the programs beside the plugin, and
+`programsOfMachine` takes those of this machine.
 
 - `TestHost.inBun(plugin)` runs the sources in Bun. The error of a plugin is the one that it threw, and a debugger works.
 - `TestHost.inRunner(folder)` builds the plugin in a folder, once for all the tests, and runs its `server.js` in

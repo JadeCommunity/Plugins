@@ -1,4 +1,4 @@
-/** @module Interface jade:host/programs@0.7.0 **/
+/** @module Interface jade:host/programs@0.7.2 **/
 /**
  * Finds a program by name on the host's PATH.
  * 

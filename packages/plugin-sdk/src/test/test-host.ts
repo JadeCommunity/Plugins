@@ -1,16 +1,21 @@
-import type { AgentOffer, Plan } from "../contract/index.ts";
+import type { AgentOffer, ChangesAnswer, Comparison, Plan } from "../contract/index.ts";
 import type { Status } from "../server/generated/jade-host-agents.d.ts";
+import type { FileContent } from "../server/generated/jade-host-changes.d.ts";
 import type { Action, Command, Setting, Variable } from "../server/generated/jade-host-driver.d.ts";
 import type { JsonValue, SettingValues } from "../server/index.ts";
 import type { Plugin } from "../server/plugin.ts";
+import type { HostChanges } from "../server/serve-changes.ts";
 import type { Answer, Server } from "../server/serve.ts";
+import type { TestBackgroundPrograms } from "./background-programs.ts";
 import type { TestPrograms } from "./programs.ts";
 import type { PersonCommand } from "./recording.ts";
-import type { LogLevel } from "./runner.ts";
+import type { LogLevel, PluginServer } from "./runner.ts";
 
-import { Clock, Console, Context, Effect, Predicate, Schema } from "effect";
+import { Clock, Console, Context, Effect, Exit, Fiber, Predicate, Schema } from "effect";
 
+import { serveChanges } from "../server/serve-changes.ts";
 import { serve } from "../server/serve.ts";
+import { hostBackgroundPrograms } from "./background-programs.ts";
 import { hostPrograms } from "./programs.ts";
 import { loadInRunner } from "./runner.ts";
 
@@ -18,6 +23,13 @@ import { loadInRunner } from "./runner.ts";
 export class PluginFailed extends Schema.TaggedError<PluginFailed>()("PluginFailed", { cause: Schema.Defect() }) {
 	public override get message(): string {
 		return this.cause instanceof Error ? (this.cause.stack ?? this.cause.message) : String(this.cause);
+	}
+}
+
+/** The plugin said that it has no answer to a question about changes, with this message for the person. */
+export class NoAnswer extends Schema.TaggedError<NoAnswer>()("NoAnswer", { problem: Schema.String }) {
+	public override get message(): string {
+		return this.problem;
 	}
 }
 
@@ -52,6 +64,27 @@ export type StartOptions = {
 /** What a plugin does for a line of a listing: it gives the offer, or writes to the agent, or neither. */
 export type ListingStep = { readonly offer?: AgentOffer; readonly written: ReadonlyArray<JsonValue> };
 
+/** A question about what changed. What is left out is as in a session whose view is open and whose agent edited nothing. */
+export type LookOptions = {
+	readonly folder: string;
+	readonly session?: string;
+	readonly comparison?: Comparison;
+	readonly edited?: ReadonlyArray<string>;
+	readonly files?: boolean;
+};
+
+/** A question about one file of a repository. */
+export type ReadFileOptions = {
+	readonly repository: string;
+	readonly path: string;
+	readonly oldPath?: string;
+	readonly session?: string;
+	readonly comparison?: Comparison;
+};
+
+/** The change of a file as a client gets it. */
+export type FileAnswer = { readonly patch: string } | "binary" | "too-large" | "gone";
+
 /** One entry of the log of the plugin. */
 export type LogEntry = { readonly level: LogLevel; readonly text: string };
 
@@ -79,6 +112,12 @@ export type TestHost = {
 	/** The agent wrote a line during a listing. */
 	readonly listingOutput: (agent: string, line: string) => Effect.Effect<ListingStep, PluginFailed>;
 
+	/** Asks what changed where a session works, and waits for the answer. */
+	readonly look: (options: LookOptions) => Effect.Effect<ChangesAnswer, PluginFailed | NoAnswer>;
+
+	/** Asks for the change of one file, and waits for the answer. */
+	readonly readFile: (options: ReadFileOptions) => Effect.Effect<FileAnswer, PluginFailed | NoAnswer>;
+
 	/** Stops the wall clock of the plugin at a time, in milliseconds since the Unix epoch. */
 	readonly setTime: (milliseconds: number) => void;
 
@@ -89,6 +128,9 @@ export type TestHost = {
 export type TestHostOptions = {
 	/** The programs that the plugin finds and runs. */
 	readonly programs?: TestPrograms;
+
+	/** What runs the programs beside the plugin, for one with a view of changes. */
+	readonly background?: TestBackgroundPrograms;
 };
 
 /** What stays the same wherever the plugin runs. */
@@ -107,9 +149,18 @@ export function inBun(plugin: Plugin, options: TestHostOptions = {}): TestHost {
 		Context.add(Console.Console, consoleTo(surroundings.log)),
 	);
 
-	const server = serve(plugin, hostPrograms(options.programs ?? {}), overrides);
+	const questions = makeQuestions(options.background);
 
-	return makeTestHost((run) => run(server), surroundings);
+	const server: PluginServer = {
+		...serve(plugin, hostPrograms(options.programs ?? {}), overrides),
+		...serveChanges(plugin, questions.background, questions.changes, overrides),
+	};
+
+	const call: Call = (run) => run(server);
+
+	questions.tellThrough(call);
+
+	return makeTestHost(call, surroundings, questions);
 }
 
 /**
@@ -121,8 +172,13 @@ export function inBun(plugin: Plugin, options: TestHostOptions = {}): TestHost {
 export const inRunner = Effect.fnUntraced(function* (plugin: string, options: TestHostOptions = {}) {
 	const surroundings = makeSurroundings();
 
+	const questions = makeQuestions(options.background);
+
 	const host = {
 		programs: hostPrograms(options.programs ?? {}),
+		background: questions.background,
+		changes: questions.changes,
+		hasChanges: options.background !== undefined,
 		log: (level: LogLevel, text: string) => void surroundings.log.push({ level, text }),
 		now: surroundings.now,
 	};
@@ -131,7 +187,9 @@ export const inRunner = Effect.fnUntraced(function* (plugin: string, options: Te
 		Effect.catchDefect((cause) => Effect.fail(new PluginFailed({ cause }))),
 	);
 
-	return makeTestHost(call, surroundings);
+	questions.tellThrough(call);
+
+	return makeTestHost(call, surroundings, questions);
 });
 
 function makeSurroundings(): Surroundings {
@@ -147,11 +205,11 @@ function makeSurroundings(): Surroundings {
 }
 
 /** Calls the server side of a plugin. */
-type Call = <Value>(run: (server: Server) => Answer<Value>) => Answer<Value>;
+type Call = <Value>(run: (server: PluginServer) => Answer<Value>) => Answer<Value>;
 
-function makeTestHost(callPlugin: Call, { log, setTime }: Surroundings): TestHost {
+function makeTestHost(callPlugin: Call, { log, setTime }: Surroundings, questions: Questions): TestHost {
 	/** Calls the plugin. An error that it throws and a promise that it rejects are the same to the host. */
-	const call = <Value>(run: (server: Server) => Answer<Value>) => {
+	const call = <Value>(run: (server: PluginServer) => Answer<Value>) => {
 		return Effect.tryPromise({ try: async () => callPlugin(run), catch: (cause) => new PluginFailed({ cause }) });
 	};
 
@@ -190,9 +248,83 @@ function makeTestHost(callPlugin: Call, { log, setTime }: Surroundings): TestHos
 			return { written: answer === undefined ? [] : linesOf(answer.val) };
 		}),
 
+		look: ({ session = "session-1", comparison = "mainBranch", edited = [], files = true, folder }) => {
+			return questions.ask((number) => {
+				const look = { number, session, folder, comparison, edited: [...edited], files };
+
+				return call(({ changeEvents }) => changeEvents.onLook(look));
+			});
+		},
+
+		readFile: ({ session = "session-1", comparison = "mainBranch", ...rest }) => {
+			return questions.ask((number) => {
+				return call(({ changeEvents }) => changeEvents.onFile({ number, session, comparison, ...rest }));
+			});
+		},
+
 		setTime,
 		log,
 	};
+}
+
+type Questions = ReturnType<typeof makeQuestions>;
+
+/** What the host has for a view of changes: the programs beside the plugin, and who waits for an answer. */
+function makeQuestions(programs: TestBackgroundPrograms = async () => "not-started") {
+	const waiting = new Map<number, (answer: Exit.Exit<never, NoAnswer> | { readonly answer: unknown }) => void>();
+	let last = 0;
+	let callPlugin: Call | undefined;
+
+	const background = hostBackgroundPrograms(programs, (ended) => {
+		void callPlugin?.(({ programEvents }) => programEvents.onEnded(ended));
+	});
+
+	const settle = (number: number, answer: Exit.Exit<never, NoAnswer> | { readonly answer: unknown }) => {
+		waiting.get(number)?.(answer);
+		waiting.delete(number);
+	};
+
+	const changes: HostChanges = {
+		answerLook: (number, answer) => settle(number, { answer: JSON.parse(answer) }),
+		answerFile: (number, content) => settle(number, { answer: fileAnswerOf(content, background.take) }),
+		fail: (number, problem) => settle(number, Exit.fail(new NoAnswer({ problem }))),
+	};
+
+	return {
+		background,
+		changes,
+
+		/** Says how to call the plugin, which exists only after what it imports. */
+		tellThrough: (call: Call) => {
+			callPlugin = call;
+		},
+
+		/** Asks a question with a number of its own, and waits for the answer to it. */
+		ask: <Value>(question: (number: number) => Effect.Effect<void, PluginFailed>) => {
+			return Effect.suspend(() => {
+				last += 1;
+
+				const number = last;
+
+				const answer = Effect.callback<Value, NoAnswer>((resume) => {
+					waiting.set(number, (given) => {
+						// The caller knows what the question asks for.
+						resume(Exit.isExit(given) ? given : Effect.succeed(given.answer as Value));
+					});
+				});
+
+				return Effect.flatMap(Effect.forkChild(answer, { startImmediately: true }), (waits) => {
+					return Effect.andThen(question(number), Fiber.join(waits));
+				});
+			});
+		},
+	};
+}
+
+function fileAnswerOf(content: FileContent, take: (program: number) => Uint8Array | undefined): FileAnswer {
+	if (content.tag !== "patch") return content.tag;
+
+	return { patch: new TextDecoder().decode(take(content.val)) };
 }
 
 function describe(action: Action): HostAction {

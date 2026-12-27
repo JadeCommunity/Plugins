@@ -8,10 +8,18 @@ type ProtocolSchema = { $defs: Partial<Record<string, SchemaNode>> };
 type Definition = { name: string; description: string | undefined; content: Content };
 
 /** The definitions that the host gives to a plugin. They become schemas, because what crosses is decoded. */
-const received = ["ConfigurationOptionValue", "Plan", "PromptContent", "QuestionAnswer"];
+const received = ["Comparison", "ConfigurationOptionValue", "Plan", "PromptContent", "QuestionAnswer"];
 
 /** The definitions that a plugin gives to the host, besides the updates of a session. They become types. */
-const given = ["AgentModel", "ConfigurationOptionChoice", "PermissionRequest", "Question", "StopReason"];
+const given = [
+	"AgentModel",
+	"ChangeMarks",
+	"ChangedRepository",
+	"ConfigurationOptionChoice",
+	"PermissionRequest",
+	"Question",
+	"StopReason",
+];
 
 /** The kinds of a union and the members of a record that the host or the SDK makes, so a plugin does not give them. */
 const leftOut: Partial<Record<string, string[]>> = {
