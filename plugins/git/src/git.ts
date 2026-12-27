@@ -49,7 +49,8 @@ export function isRefusedFolder({ reason }: BackgroundProgramFailed): boolean {
 	return reason === "folder-refused";
 }
 
-function firstLineOf(text: string): string {
+/** The first line that a program wrote about its error. */
+export function firstLineOf(text: string): string {
 	return (
 		text
 			.trim()

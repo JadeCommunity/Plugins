@@ -1,9 +1,10 @@
 identifier = "git"
 name = "Git"
 version = "0.7.0"
-host_api_version = "0.7.2"
+host_api_version = "0.7.3"
 interfaces = ["background-programs"]
-programs = ["git", "find"]
+exports = ["worktree-events"]
+programs = ["git", "find", "gh"]
 server = "dist/server.js"
 
 [[views]]
