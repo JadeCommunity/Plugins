@@ -48,6 +48,19 @@
         "typescript": "catalog:",
       },
     },
+    "plugins/git": {
+      "name": "@jade/git",
+      "dependencies": {
+        "@jade/plugin-sdk": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@total-typescript/tsconfig": "catalog:",
+        "@types/bun": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "plugins/pi": {
       "name": "@jade/pi",
       "dependencies": {
@@ -147,6 +160,8 @@
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.10", "", {}, "sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w=="],
 
     "@jade/claude-code": ["@jade/claude-code@workspace:plugins/claude-code"],
+
+    "@jade/git": ["@jade/git@workspace:plugins/git"],
 
     "@jade/pi": ["@jade/pi@workspace:plugins/pi"],
 
