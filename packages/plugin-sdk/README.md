@@ -149,6 +149,36 @@ The host decides when to look, and gives each look everything that it needs, so 
 A look goes on from one program to the next in several calls of the host. It must wait for nothing but programs: a timer
 stops when a call ends. `plugins/git` is a longer example.
 
+A look with an empty `folder` says that the session is gone. A plugin that keeps something about sessions forgets it then,
+and starts no program.
+
+### A plugin that knows repositories
+
+Jade makes worktrees for sessions and takes them away, and a plugin tells it what there is and what would be lost. Its
+`plugin.toml` has `interfaces = ["background-programs"]` and `exports = ["worktree-events"]`:
+
+```ts
+import { BackgroundPrograms, Plugin } from "@jade/plugin-sdk/server";
+import { Effect } from "effect";
+
+export const plugin = Plugin.make({
+	worktrees: {
+		list: (folder) => Effect.succeed({ repositories: [{ folder, hasProject: true, worktrees: [] }] }),
+
+		check: Effect.fnUntraced(function* ({ folder }) {
+			const programs = yield* BackgroundPrograms;
+			const { standardOutput } = yield* programs.run("git", ["status", "--porcelain", "-z", "--ignored"], { folder });
+			const count = standardOutput.split("\0").length - 1;
+
+			return { holds: count === 0 ? [] : [{ kind: "files", count }] };
+		}),
+	},
+});
+```
+
+An answer without a reason to keep the worktree lets Jade take it away. So what a plugin cannot find out is a reason with a
+`problem`, or an error. This part answers as a view does, and one plugin can have both.
+
 ### A larger agent
 
 `plugins/pi` is a longer example of an agent. Its `detect` uses `supportSince`, which compares the version of an agent with the oldest
@@ -297,7 +327,8 @@ import { serverConfiguration } from "@jade/plugin-sdk/build";
 export default serverConfiguration();
 ```
 
-A plugin with a view of changes writes `serverConfiguration({ changes: true })`.
+A plugin with a view of changes writes `serverConfiguration({ changes: true })`, and one that knows repositories
+`serverConfiguration({ worktrees: true })`. With both, it names both.
 
 `tsdown` then bundles `src/server.ts` with everything it uses into `dist/server.js`. The only imports that can stay are
 those of the host, which the SDK makes. The build fails for any other, such as `node:fs`, and names the module and the file that
@@ -310,8 +341,8 @@ folder.
 ## Tests
 
 `TestHost` calls a plugin as the host does and gives what the plugin asked for, with its JSON decoded. The programs that
-the plugin runs are functions of the test. For a view of changes, `background` runs the programs beside the plugin, and
-`programsOfMachine` takes those of this machine.
+the plugin runs are functions of the test. `background` runs the programs beside the plugin, for a view of changes and for
+repositories, and `programsOfMachine` takes those of this machine.
 
 - `TestHost.inBun(plugin)` runs the sources in Bun. The error of a plugin is the one that it threw, and a debugger works.
 - `TestHost.inRunner(folder)` builds the plugin in a folder, once for all the tests, and runs its `server.js` in

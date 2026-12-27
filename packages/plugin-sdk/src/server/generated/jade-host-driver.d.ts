@@ -1,4 +1,4 @@
-/** @module Interface jade:host/driver@0.7.2 **/
+/** @module Interface jade:host/driver@0.7.3 **/
 /**
  * Starts or resumes a session. The host calls it before it starts the
  * agent's process, and starts the process with what it returns.

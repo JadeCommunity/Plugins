@@ -1,10 +1,18 @@
-import type { AgentOffer, ChangesAnswer, Comparison, Plan } from "../contract/index.ts";
+import type {
+	AgentOffer,
+	ChangesAnswer,
+	Comparison,
+	Plan,
+	ProjectRepositories,
+	WorktreeCheck,
+} from "../contract/index.ts";
 import type { Status } from "../server/generated/jade-host-agents.d.ts";
 import type { FileContent } from "../server/generated/jade-host-changes.d.ts";
 import type { Action, Command, Setting, Variable } from "../server/generated/jade-host-driver.d.ts";
-import type { JsonValue, SettingValues } from "../server/index.ts";
+import type { CheckedWorktree, JsonValue, SettingValues } from "../server/index.ts";
 import type { Plugin } from "../server/plugin.ts";
 import type { HostChanges } from "../server/serve-changes.ts";
+import type { HostWorktrees } from "../server/serve-worktrees.ts";
 import type { Answer, Server } from "../server/serve.ts";
 import type { TestBackgroundPrograms } from "./background-programs.ts";
 import type { TestPrograms } from "./programs.ts";
@@ -13,7 +21,9 @@ import type { LogLevel, PluginServer } from "./runner.ts";
 
 import { Clock, Console, Context, Effect, Exit, Fiber, Predicate, Schema } from "effect";
 
+import { makeAnswering } from "../server/answering.ts";
 import { serveChanges } from "../server/serve-changes.ts";
+import { serveWorktrees } from "../server/serve-worktrees.ts";
 import { serve } from "../server/serve.ts";
 import { hostBackgroundPrograms } from "./background-programs.ts";
 import { hostPrograms } from "./programs.ts";
@@ -26,7 +36,7 @@ export class PluginFailed extends Schema.TaggedError<PluginFailed>()("PluginFail
 	}
 }
 
-/** The plugin said that it has no answer to a question about changes, with this message for the person. */
+/** The plugin said that it has no answer to a question of the host, with this message for the person. */
 export class NoAnswer extends Schema.TaggedError<NoAnswer>()("NoAnswer", { problem: Schema.String }) {
 	public override get message(): string {
 		return this.problem;
@@ -118,6 +128,12 @@ export type TestHost = {
 	/** Asks for the change of one file, and waits for the answer. */
 	readonly readFile: (options: ReadFileOptions) => Effect.Effect<FileAnswer, PluginFailed | NoAnswer>;
 
+	/** Asks for the repositories of the project in a folder, and waits for the answer. */
+	readonly listRepositories: (folder: string) => Effect.Effect<ProjectRepositories, PluginFailed | NoAnswer>;
+
+	/** Asks what would be lost with a worktree, and waits for the answer. */
+	readonly checkWorktree: (worktree: CheckedWorktree) => Effect.Effect<WorktreeCheck, PluginFailed | NoAnswer>;
+
 	/** Stops the wall clock of the plugin at a time, in milliseconds since the Unix epoch. */
 	readonly setTime: (milliseconds: number) => void;
 
@@ -129,7 +145,7 @@ export type TestHostOptions = {
 	/** The programs that the plugin finds and runs. */
 	readonly programs?: TestPrograms;
 
-	/** What runs the programs beside the plugin, for one with a view of changes. */
+	/** What runs the programs beside the plugin. */
 	readonly background?: TestBackgroundPrograms;
 };
 
@@ -151,9 +167,13 @@ export function inBun(plugin: Plugin, options: TestHostOptions = {}): TestHost {
 
 	const questions = makeQuestions(options.background);
 
+	const answering = makeAnswering(questions.background, overrides);
+
 	const server: PluginServer = {
 		...serve(plugin, hostPrograms(options.programs ?? {}), overrides),
-		...serveChanges(plugin, questions.background, questions.changes, overrides),
+		programEvents: answering.programEvents,
+		changeEvents: serveChanges(plugin, questions.changes, answering),
+		worktreeEvents: serveWorktrees(plugin, questions.worktrees, answering),
 	};
 
 	const call: Call = (run) => run(server);
@@ -178,7 +198,7 @@ export const inRunner = Effect.fnUntraced(function* (plugin: string, options: Te
 		programs: hostPrograms(options.programs ?? {}),
 		background: questions.background,
 		changes: questions.changes,
-		hasChanges: options.background !== undefined,
+		worktrees: questions.worktrees,
 		log: (level: LogLevel, text: string) => void surroundings.log.push({ level, text }),
 		now: surroundings.now,
 	};
@@ -262,6 +282,14 @@ function makeTestHost(callPlugin: Call, { log, setTime }: Surroundings, question
 			});
 		},
 
+		listRepositories: (folder) => {
+			return questions.ask((number) => call(({ worktreeEvents }) => worktreeEvents.onList({ number, folder })));
+		},
+
+		checkWorktree: (worktree) => {
+			return questions.ask((number) => call(({ worktreeEvents }) => worktreeEvents.onCheck({ number, ...worktree })));
+		},
+
 		setTime,
 		log,
 	};
@@ -269,7 +297,7 @@ function makeTestHost(callPlugin: Call, { log, setTime }: Surroundings, question
 
 type Questions = ReturnType<typeof makeQuestions>;
 
-/** What the host has for a view of changes: the programs beside the plugin, and who waits for an answer. */
+/** What the host has for its questions: the programs beside the plugin, and who waits for an answer. */
 function makeQuestions(programs: TestBackgroundPrograms = async () => "not-started") {
 	const waiting = new Map<number, (answer: Exit.Exit<never, NoAnswer> | { readonly answer: unknown }) => void>();
 	let last = 0;
@@ -290,9 +318,16 @@ function makeQuestions(programs: TestBackgroundPrograms = async () => "not-start
 		fail: (number, problem) => settle(number, Exit.fail(new NoAnswer({ problem }))),
 	};
 
+	const worktrees: HostWorktrees = {
+		answerList: (number, answer) => settle(number, { answer: JSON.parse(answer) }),
+		answerCheck: (number, answer) => settle(number, { answer: JSON.parse(answer) }),
+		fail: changes.fail,
+	};
+
 	return {
 		background,
 		changes,
+		worktrees,
 
 		/** Says how to call the plugin, which exists only after what it imports. */
 		tellThrough: (call: Call) => {

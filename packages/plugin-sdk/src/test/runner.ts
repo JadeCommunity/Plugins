@@ -1,6 +1,8 @@
+import type { Answering } from "../server/answering.ts";
 import type { HostBackgroundPrograms } from "../server/make-background.ts";
 import type { HostPrograms } from "../server/programs.ts";
-import type { ChangesServer, HostChanges } from "../server/serve-changes.ts";
+import type { ChangeEvents, HostChanges } from "../server/serve-changes.ts";
+import type { HostWorktrees, WorktreeEvents } from "../server/serve-worktrees.ts";
 import type { Answer, Server } from "../server/serve.ts";
 
 import { readFileSync } from "node:fs";
@@ -35,29 +37,37 @@ type Imports = ReturnType<typeof wasi> & {
 	"jade:host/background-programs": HostBackgroundPrograms;
 	"jade:host/changes": HostChanges;
 	"jade:host/programs": HostPrograms;
+	"jade:host/worktrees": HostWorktrees;
 	"jade:runner/reports": { fail: (failure: Failure) => void; log: (level: LogLevel, text: string) => void };
+};
+
+/** What a plugin has to export besides `agents`. */
+type Exports = {
+	readonly driver: boolean;
+	readonly programEvents: boolean;
+	readonly changeEvents: boolean;
+	readonly worktreeEvents: boolean;
 };
 
 /** An instance of the component `jade-runner`. */
 type Instance = PluginServer & {
-	script: { load: (source: string, driver: boolean, programEvents: boolean, changeEvents: boolean) => void };
+	script: { load: (source: string, exports: Exports) => void };
 };
 
 type RunnerModule = {
 	instantiate: (getCoreModule: (path: string) => WebAssembly.Module, imports: Imports) => Instance;
 };
 
-/** What the host calls in a plugin. One without a view of changes has no functions for it. */
-export type PluginServer = Server & ChangesServer;
+/** What the host calls in a plugin. One without a view of changes, or that knows no repositories, has no functions for it. */
+export type PluginServer = Server &
+	Pick<Answering, "programEvents"> & { readonly changeEvents: ChangeEvents; readonly worktreeEvents: WorktreeEvents };
 
 /** What the test gives the plugin, and where its log goes. */
 export type RunnerHost = {
 	readonly programs: HostPrograms;
 	readonly background: HostBackgroundPrograms;
 	readonly changes: HostChanges;
-
-	/** Whether the plugin has a view of changes. */
-	readonly hasChanges: boolean;
+	readonly worktrees: HostWorktrees;
 	readonly log: (level: LogLevel, text: string) => void;
 	readonly now: () => number;
 };
@@ -91,6 +101,7 @@ export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: R
 		"jade:host/background-programs": host.background,
 		"jade:host/changes": host.changes,
 		"jade:host/programs": host.programs,
+		"jade:host/worktrees": host.worktrees,
 		"jade:runner/reports": {
 			log: host.log,
 			fail: (reported) => {
@@ -99,7 +110,7 @@ export const loadInRunner = Effect.fnUntraced(function* (plugin: string, host: R
 		},
 	});
 
-	yield* Effect.sync(() => load(instance, source, sourceMap, host.hasChanges));
+	yield* Effect.sync(() => load(instance, source, sourceMap));
 
 	/** Runs a call. The runner reports a failure of the plugin beside the answer, which then means nothing. */
 	const call = <Value>(run: (server: PluginServer) => Answer<Value>): Answer<Value> => {
@@ -123,9 +134,17 @@ async function bundleOf(plugin: string): Promise<Bundle> {
 	return { source: await read("server.js"), sourceMap: await read("server.js.map") };
 }
 
-function load(instance: Instance, source: string, sourceMap: string, hasChanges: boolean): void {
+function load(instance: Instance, source: string, sourceMap: string): void {
+	// The host knows it from `plugin.toml`. A bundle has the module exactly when it answers there.
+	const answersIn = (module: string) => source.includes(`"jade:host/${module}"`);
+
 	try {
-		instance.script.load(source, true, hasChanges, hasChanges);
+		instance.script.load(source, {
+			driver: true,
+			programEvents: answersIn("background-programs"),
+			changeEvents: answersIn("changes"),
+			worktreeEvents: answersIn("worktrees"),
+		});
 	} catch (error) {
 		throw isLoadError(error) ? errorOf(error.payload, sourceMap) : error;
 	}

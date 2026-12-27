@@ -21,6 +21,14 @@ declare module "jade:host/changes" {
 	export const fail: typeof import("./generated/jade-host-changes.d.ts").fail;
 }
 
+declare module "jade:host/worktrees" {
+	export const answerList: typeof import("./generated/jade-host-worktrees.d.ts").answerList;
+
+	export const answerCheck: typeof import("./generated/jade-host-worktrees.d.ts").answerCheck;
+
+	export const fail: typeof import("./generated/jade-host-worktrees.d.ts").fail;
+}
+
 /** The `src/server.ts` of the plugin that a build bundles. */
 declare module "jade:plugin" {
 	export const plugin: import("./plugin.ts").Plugin;

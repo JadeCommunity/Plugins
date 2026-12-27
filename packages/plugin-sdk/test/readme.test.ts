@@ -10,12 +10,13 @@ const folder = `${root}dist/example`;
 
 test("the plugins of the README compile and build", async () => {
 	const readme = await Bun.file(`${root}README.md`).text();
-	const [agent, changes, configuration, ...others] = readme.matchAll(/^```ts\n(.*?)^```$/gms);
+	const [agent, changes, worktrees, configuration, ...others] = readme.matchAll(/^```ts\n(.*?)^```$/gms);
 
 	expect(others).toEqual([]);
 
 	await build("agent", agent?.[1], configuration?.[1]);
 	await build("changes", changes?.[1], configuration?.[1]?.replace("()", "({ changes: true })"));
+	await build("worktrees", worktrees?.[1], configuration?.[1]?.replace("()", "({ worktrees: true })"));
 }, 30_000);
 
 async function build(name: string, source = "", configuration = ""): Promise<void> {

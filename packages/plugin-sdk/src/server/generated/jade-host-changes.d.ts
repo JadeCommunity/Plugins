@@ -1,4 +1,4 @@
-/** @module Interface jade:host/changes@0.7.2 **/
+/** @module Interface jade:host/changes@0.7.3 **/
 /**
  * Answers `on-look`, with the JSON of `ChangesAnswer` of `jade-protocol`. It can be
  * 4 MiB long. The host keeps the first 100 repositories, and the first 1000 files
