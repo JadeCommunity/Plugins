@@ -38,6 +38,8 @@ test("a release has an archive of each default plugin, the source maps, and the 
 		"SHA256SUMS",
 		"claude-code.server.js.map",
 		"claude-code.tar",
+		"git.server.js.map",
+		"git.tar",
 		"jade-themes.tar",
 		"pi.server.js.map",
 		"pi.tar",
@@ -61,6 +63,7 @@ test("an archive holds what the host reads, and nothing of the machine that made
 	]);
 
 	expect(await list("jade-themes.tar")).toContain(" themes/jade-dark.json\n");
+	expect(await list("git.tar")).toContain(" icon.svg\n");
 });
 
 test("two builds of the same sources have the same bytes", async () => {

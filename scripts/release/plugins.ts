@@ -10,6 +10,9 @@ const Agent = Schema.Struct({
 	files: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
+/** What a view of a `plugin.toml` says about its files. */
+const View = Schema.Struct({ icon: Schema.optionalKey(Schema.String) });
+
 /** What a `plugin.toml` says about its files. The host reads the rest, and refuses what it does not know. */
 const Manifest = Schema.Struct({
 	identifier: Schema.String,
@@ -17,6 +20,7 @@ const Manifest = Schema.Struct({
 	server: Schema.optionalKey(Schema.String),
 	themes: Schema.optionalKey(Schema.Array(Schema.String)),
 	agents: Schema.optionalKey(Schema.Array(Agent)),
+	views: Schema.optionalKey(Schema.Array(View)),
 });
 
 /** A default plugin of this repository. */
@@ -50,9 +54,11 @@ export const readPlugins = Effect.gen(function* () {
 		return Effect.gen(function* () {
 			const text = yield* Effect.promise(() => Bun.file(`${root}${path}`).text());
 			const manifest = yield* Schema.decodeUnknownEffect(Manifest)(Bun.TOML.parse(text)).pipe(Effect.orDie);
-			const { identifier, version, server, themes = [], agents = [] } = manifest;
+			const { identifier, version, server, themes = [], agents = [], views = [] } = manifest;
 			const filesOfAgents = agents.flatMap(({ icon, files = [] }) => [icon, ...files]);
-			const named = [server, ...themes, ...filesOfAgents].filter((file) => file !== undefined);
+			const named = [server, ...themes, ...filesOfAgents, ...views.map(({ icon }) => icon)].filter(
+				(file) => file !== undefined,
+			);
 
 			const plugin: DefaultPlugin = {
 				folder: `${root}${path.slice(0, -"plugin.toml".length)}`,

@@ -1,0 +1,19 @@
+{
+	"name": "@jade/git",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "tsdown",
+		"check": "tsc --noEmit --project src && tsc --noEmit"
+	},
+	"dependencies": {
+		"@jade/plugin-sdk": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@total-typescript/tsconfig": "catalog:",
+		"@types/bun": "catalog:",
+		"tsdown": "catalog:",
+		"typescript": "catalog:"
+	}
+}
