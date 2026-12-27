@@ -1,6 +1,6 @@
 identifier = "git"
 name = "Git"
-version = "0.6.0"
+version = "0.7.0"
 host_api_version = "0.7.2"
 interfaces = ["background-programs"]
 programs = ["git", "find"]
