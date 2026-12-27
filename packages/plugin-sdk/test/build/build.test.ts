@@ -44,6 +44,22 @@ test("a build gives one module that exports what the runner calls and imports on
 	expect(imports).toEqual([{ kind: "import-statement", path: "jade:host/programs" }]);
 });
 
+test("a plugin with a view of changes exports and imports what that needs", async () => {
+	await Bun.write(join(folder, "src/server.ts"), emptyPlugin);
+	await build({ ...serverConfiguration({ changes: true }), config: false, cwd: folder, logLevel: "silent" });
+
+	const server = await Bun.file(join(folder, "dist/server.js")).text();
+	const { exports, imports } = new Bun.Transpiler({ loader: "js" }).scan(server);
+
+	expect(exports.toSorted()).toEqual(["agents", "changeEvents", "driver", "programEvents"]);
+
+	expect(imports.map(({ path }) => path).toSorted()).toEqual([
+		"jade:host/background-programs",
+		"jade:host/changes",
+		"jade:host/programs",
+	]);
+});
+
 test("two builds in different folders have the same bytes, and the texts in the source map hold no path", async () => {
 	const first = await buildWith({ "server.ts": emptyPlugin }, join(folder, "first"));
 	const second = await buildWith({ "server.ts": emptyPlugin }, join(folder, "other"));

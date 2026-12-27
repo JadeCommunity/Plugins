@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 
 export { readableStack } from "./readable-stack.ts";
 
-/** The only module that a `server.js` can import, as the README of `jade-runner` in Host says. */
-const moduleOfTheHost = "jade:host/programs";
+/** The only modules that a `server.js` can import, as the README of `jade-runner` in Host says. */
+const modulesOfTheHost = ["jade:host/programs", "jade:host/background-programs", "jade:host/changes"];
 
 /**
  * The configuration of tsdown that bundles the server side of a plugin into `dist/server.js`, with everything inside it.
@@ -15,17 +15,21 @@ const moduleOfTheHost = "jade:host/programs";
  * read the lines of an error, and `dist/server.js.map` has the lines of the sources for `readableStack`. The same sources
  * give the same bytes on every machine and in every folder.
  *
+ * A plugin with a view of changes says so with `changes`, and its bundle then has the functions that the host calls for it.
+ *
  * @example
  * // tsdown.config.ts
  * export default serverConfiguration();
  */
-export function serverConfiguration(): UserConfig {
+export function serverConfiguration({ changes = false }: { readonly changes?: boolean } = {}): UserConfig {
+	const entry = changes ? "../server/entry-changes.ts" : "../server/entry.ts";
+
 	return {
-		entry: { server: fileURLToPath(new URL("../server/entry.ts", import.meta.url)) },
+		entry: { server: fileURLToPath(new URL(entry, import.meta.url)) },
 		platform: "neutral",
 		dts: false,
 		sourcemap: "hidden",
-		deps: { alwaysBundle: [/^(?!jade:)/], neverBundle: [moduleOfTheHost], onlyBundle: false },
+		deps: { alwaysBundle: [/^(?!jade:)/], neverBundle: modulesOfTheHost, onlyBundle: false },
 		plugins: [jadePlugin()],
 		outputOptions: { codeSplitting: false, comments: false, entryFileNames: "server.js" },
 	};
@@ -46,7 +50,7 @@ function jadePlugin(): Rolldown.Plugin {
 
 		generateBundle() {
 			// A module without code is one that Rolldown did not find, and left as an import.
-			const isMissing = (id: string) => id !== moduleOfTheHost && this.getModuleInfo(id)?.code === null;
+			const isMissing = (id: string) => !modulesOfTheHost.includes(id) && this.getModuleInfo(id)?.code === null;
 
 			const lines = [...this.getModuleIds()].flatMap((importer) => {
 				const { importedIds = [], dynamicallyImportedIds = [] } = this.getModuleInfo(importer) ?? {};

@@ -11,7 +11,7 @@
 		"./tsconfig.plugin.json": "./tsconfig.plugin.json"
 	},
 	"scripts": {
-		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src && tsc --noEmit --project test/fixture",
+		"check": "bun scripts/generate/index.ts --check && tsc --noEmit && tsc --noEmit --project src && tsc --noEmit --project test/fixture && tsc --noEmit --project test/fixture-changes",
 		"generate": "bun scripts/generate/index.ts",
 		"runner": "bun scripts/runner.ts"
 	},
