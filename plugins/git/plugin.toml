@@ -1,6 +1,6 @@
 identifier = "git"
 name = "Git"
-version = "0.7.0"
+version = "0.8.0"
 host_api_version = "0.7.3"
 interfaces = ["background-programs"]
 exports = ["worktree-events"]
